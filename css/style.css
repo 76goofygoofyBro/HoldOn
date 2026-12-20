@@ -280,6 +280,32 @@ body.cam-open { overflow: hidden; }
 }
 @keyframes pop { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 
+/* ---------- Rest timer ---------- */
+.rest-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rest-bar {
+  position: fixed; left: 0; right: 0; margin: 0 auto; z-index: 6;
+  bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom));
+  width: calc(100% - 24px); max-width: 536px; overflow: hidden;
+  background: var(--card2); border: 1px solid var(--orange); border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .45); display: none;
+}
+.rest-bar.show { display: block; animation: pop .25s ease-out; }
+.rest-fill {
+  position: absolute; inset: 0; background: rgba(255, 157, 77, .18);
+  transform-origin: left; transform: scaleX(0); transition: transform .25s linear;
+}
+.rest-row { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; }
+.rest-label { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rest-time { font-size: 1.25rem; font-variant-numeric: tabular-nums; color: var(--orange); }
+.rest-bar.done { border-color: var(--green); }
+.rest-bar.done .rest-fill { background: rgba(61, 220, 132, .2); }
+.rest-bar.done .rest-time { color: var(--green); }
+.resting .toasts { bottom: calc(var(--tabbar-h) + 84px + env(safe-area-inset-bottom)); }
+.resting .view { padding-bottom: calc(var(--tabbar-h) + 90px + env(safe-area-inset-bottom)); }
+@media (min-width: 600px) {
+  .rest-bar { bottom: calc(var(--tabbar-h) + 22px); width: calc(100% - 32px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
