@@ -5,6 +5,7 @@ param([int]$Port = 8123, [switch]$Log)
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $types = @{
     '.html' = 'text/html; charset=utf-8'; '.css' = 'text/css; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'
+  '.mjs' = 'text/javascript; charset=utf-8'; '.wasm' = 'application/wasm'
     '.webmanifest' = 'application/manifest+json'; '.json' = 'application/json'; '.png' = 'image/png'
     '.svg' = 'image/svg+xml'; '.ico' = 'image/x-icon'; '.txt' = 'text/plain; charset=utf-8'
 }

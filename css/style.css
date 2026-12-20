@@ -219,7 +219,31 @@ input:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, .chip:focus-vi
 .pw-wrap input { width: 100%; padding-right: 52px; }
 .eye-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px;
   display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
-.eye-btn:hover, .eye-btn[aria-pressed="true"] { color: var(--ink, #fff); }
+.eye-btn:hover, .eye-btn[aria-pressed="true"] { color: var(--text); }
+
+/* Camera counting screen */
+body.cam-open { overflow: hidden; }
+.cam { position: fixed; inset: 0; z-index: 40; background: #000; display: flex; flex-direction: column;
+  padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); gap: 8px; }
+.cam-stage { position: relative; flex: 1; min-height: 0; border-radius: 16px; overflow: hidden; background: #111;
+  display: grid; place-items: center; }
+.cam-stage video, .cam-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cam-stage .mirror { transform: scaleX(-1); }
+.cam-count { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center;
+  background: rgba(0, 0, 0, .55); border-radius: 18px; padding: 6px 22px 8px; line-height: 1; }
+.cam-count b { font-size: 4.5rem; color: var(--green); font-variant-numeric: tabular-nums; }
+.cam-count span { color: #fff; font-weight: 600; margin-top: 4px; }
+.cam-count.pop { animation: cam-pop .35s ease-out; }
+@keyframes cam-pop { 0% { transform: translateX(-50%) scale(1.25); } 100% { transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .cam-count.pop { animation: none; } }
+.cam-hint { position: absolute; bottom: 12px; left: 12px; right: 12px; margin: 0; text-align: center; color: #fff;
+  background: rgba(0, 0, 0, .65); border-radius: 12px; padding: 10px 12px; font-weight: 600; }
+.cam-hint[hidden] { display: none; }
+.cam-tip { color: var(--muted); font-size: .9rem; text-align: center; margin: 0; }
+.cam-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cam-buttons [data-act="save"] { grid-column: 1 / -1; }
+.cam-help { padding: 20px; color: var(--text); max-width: 460px; }
+.cam-help ol { padding-left: 20px; display: grid; gap: 8px; color: var(--muted); }
 .eye-btn:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 .share-qr { justify-self: center; width: min(240px, 70vw); aspect-ratio: 1; border-radius: 14px; overflow: hidden; }
 .share-qr svg { display: block; width: 100%; height: 100%; }
@@ -230,7 +254,7 @@ input:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, .chip:focus-vi
 /* Toasts */
 .toasts {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom));
-  display: grid; gap: 8px; z-index: 20; width: min(92vw, 420px); pointer-events: none;
+  display: grid; gap: 8px; z-index: 60; width: min(92vw, 420px); pointer-events: none;
 }
 .toast {
   background: #fff; color: #111; border-radius: 12px; padding: 12px 16px; font-weight: 600;

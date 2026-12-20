@@ -1,6 +1,7 @@
 // "Training": pick an exercise and a goal (e.g. 12 pull-ups), save your best set, follow a weekly plan.
 import { getState, update, uid } from './store.js';
 import { esc, ring, toast, modal, confirmBox, formatDate, DAY } from './ui.js';
+import { counterFor, cameraSetting, startCamera } from './camera.js';
 
 export const EXERCISE_PRESETS = [
   { name: 'Pull-ups', icon: '🧗' },
@@ -86,6 +87,8 @@ function exerciseCard(ex) {
           placeholder="Best set today (reps)" aria-label="Reps in your best set today">
         <button class="btn orange">Save</button>
       </form>
+      ${counterFor(ex.name) && cameraSetting() !== 'never'
+        ? '<button class="btn ghost wide" data-act="camera">📷 Count with the camera</button>' : ''}
       ${recent.length ? `
         <ul class="log">
           ${recent.map((e) => `<li><span>${formatDate(e.at)}</span><span><b>${e.reps}</b> reps
@@ -167,6 +170,11 @@ export function render(root) {
         ex.log = ex.log.filter((l) => l.id !== b.dataset.del);
       });
     }));
+    const cam = card.querySelector('[data-act="camera"]');
+    if (cam) cam.addEventListener('click', () => {
+      const ex = getState().exercises.find((x) => x.id === id);
+      if (ex) startCamera(ex, (reps) => saveLog(id, reps)).catch((e) => { console.warn(e); toast('The camera could not start.'); });
+    });
     card.querySelector('[data-act="goal"]').addEventListener('click', () => changeGoal(id));
     card.querySelector('[data-act="remove"]').addEventListener('click', () => removeExercise(id));
   });
