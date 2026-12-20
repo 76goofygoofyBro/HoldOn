@@ -240,6 +240,21 @@ export const DA = {
   'nothing yet': 'intet endnu',
   'Train, do a wheel challenge, or start a habit clock, and your days fill up here.': 'Træn, lav en udfordring fra hjulet, eller start et vane-ur, så fyldes dine dage op her.',
 
+  // ---- who's online ----
+  '👥 People on HoldOn': '👥 Folk på HoldOn',
+  'online now': 'online nu',
+  'today': 'i dag',
+  'in total': 'i alt',
+  'Today': 'I dag',
+  '{n} person': '{n} person',
+  '{n} people': '{n} personer',
+  'Show the numbers by day': 'Vis tallene for hver dag',
+  'People per day, from {a} to {b}. Today: {n}.': 'Personer pr. dag, fra {a} til {b}. I dag: {n}.',
+  'Counted from people who are logged in. Only numbers, never names.': 'Talt blandt folk, der er logget ind. Kun tal, aldrig navne.',
+  "Not switched on yet: the safety rule for who's online is not published yet.": 'Ikke slået til endnu: sikkerhedsreglen for, hvem der er online, er ikke udgivet endnu.',
+  'No internet right now. These are the last numbers.': 'Intet internet lige nu. Det her er de seneste tal.',
+  'Could not count right now. Try again later.': 'Kunne ikke tælle lige nu. Prøv igen senere.',
+
   // ---- weight graph ----
   '📈 Weight': '📈 Vægt',
   'only you see this': 'kun du kan se det',

@@ -321,6 +321,15 @@ body.cam-open { overflow: hidden; }
   font-size: .8rem; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
 }
 
+/* ---------- Who's online ---------- */
+.on-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.on-stat { background: var(--card2); border-radius: 12px; padding: 10px 8px; display: grid; gap: 2px; text-align: center; }
+.on-stat b { font-size: 1.5rem; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.on-stat span { color: var(--muted); font-size: .8rem; }
+.on-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(61, 220, 132, .2); }
+.on-table summary { color: var(--muted); font-size: .85rem; cursor: pointer; }
+.on-table .log { margin-top: 8px; }
+
 /* ---------- Rest timer ---------- */
 .rest-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rest-bar {

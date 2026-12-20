@@ -46,6 +46,21 @@ async function loadFirebase() {
   return fb;
 }
 
+/** The online database and who is logged in, or null (not logged in / not loaded). For js/online.js. */
+export function cloud() {
+  if (!fb || !fb.auth.currentUser) return null;
+  return { fsM: fb.fsM, db: fb.db, uid: fb.auth.currentUser.uid };
+}
+
+/** Deletes your "who's online" notes (see js/online.js). Best effort: an error here does not stop the rest. */
+async function deleteOnlineNotes(fsM, db, uid) {
+  const visits = await fsM.getDocs(fsM.query(fsM.collection(db, 'visits'), fsM.where('uid', '==', uid)));
+  await Promise.all([
+    fsM.deleteDoc(fsM.doc(db, 'presence', uid)),
+    ...visits.docs.map((d) => fsM.deleteDoc(d.ref)),
+  ]);
+}
+
 /** Calls onUser(user or null) now and every time the login changes. */
 export async function watchUser(onUser) {
   if (!cloudEnabled) {
@@ -178,6 +193,7 @@ export async function deleteAccount() {
   setCloudSaver(null); // stop saving while we delete
   clearTimeout(saveTimer); // and drop a save that is still waiting
   try {
+    await deleteOnlineNotes(fsM, db, u.uid).catch((e) => console.warn("Could not delete the who's online notes", e && e.code));
     await fsM.deleteDoc(fsM.doc(db, 'users', u.uid));
     await authM.deleteUser(u);
   } catch (e) {

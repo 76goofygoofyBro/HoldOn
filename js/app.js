@@ -13,12 +13,13 @@ import { openSettings, GOALS } from './profile.js';
 import { calendarCard } from './streak.js';
 import { weightCard, wireWeightCard } from './weight.js';
 import { startReminderInfo, turnOffReminder } from './reminder.js';
+import { onlineCard, wireOnlineCard, startOnline } from './online.js';
 import { t, lang, setLang, LANGS, locale, translatePage } from './i18n.js';
 
 const APP_URL = 'https://76goofygoofybro.github.io/HoldOn/';
 
 // Raise this number with every update that goes online, so you can see on a phone which version it has.
-const APP_VERSION = '0.9.0 (free)';
+const APP_VERSION = '0.10.0 (free)';
 const HEALTH = 'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.';
 
 const $login = document.getElementById('login');
@@ -85,6 +86,7 @@ function renderHome(root) {
     </div>
     ${calendarCard(s, now)}
     ${s.profile.weightGraph ? weightCard(s) : ''}
+    ${onlineCard()}
     <div class="card">
       <div class="section-head"><h3>${t('🏅 Badges')}</h3><span class="muted small-text">${Object.keys(s.badges).length}/${BADGES.length}</span></div>
       <div class="badges">
@@ -99,6 +101,7 @@ function renderHome(root) {
       </div>` : ''}`;
   root.querySelector('[data-act="urge"]').addEventListener('click', () => { location.hash = '#wheel/urge'; });
   wireWeightCard(root, s);
+  wireOnlineCard(root);
   const inst = root.querySelector('[data-act="install"]');
   if (inst) inst.addEventListener('click', install);
 }
@@ -431,6 +434,7 @@ function showApp() {
   $app.hidden = false;
   renderView(true);
   checkBadges();
+  if (getState().user && getState().user.mode === 'cloud') startOnline(); // who's online (only when logged in)
   // the first time: ask about you (age, weight, height, goal), with Save or Skip
   if (!getState().profile.asked) setTimeout(() => openSettings({ first: true }), 400);
 }
