@@ -1,7 +1,8 @@
 // Makes the app work offline. When online it always gets the newest files (so updates arrive by themselves);
 // when offline it uses the saved copies.
-const CACHE = 'holdon-v2';
+const CACHE = 'holdon-v3';
 const FILES = [
+  './js/qr.js',
   './privacy.html',
   './',
   './index.html',

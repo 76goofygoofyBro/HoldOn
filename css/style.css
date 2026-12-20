@@ -214,6 +214,10 @@ input:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, .chip:focus-vi
 /* Buttons are in reverse order in the page (so Enter presses the main one) and shown the right way round */
 .modal .buttons { display: flex; flex-direction: row-reverse; gap: 10px; justify-content: flex-start; margin-top: 18px; flex-wrap: wrap; }
 .menu-list { display: grid; gap: 8px; }
+.share-qr { justify-self: center; width: min(240px, 70vw); aspect-ratio: 1; border-radius: 14px; overflow: hidden; }
+.share-qr svg { display: block; width: 100%; height: 100%; }
+.share-text { text-align: center; }
+.share-url { color: var(--green); font-weight: 700; overflow-wrap: anywhere; }
 .menu-list .btn { justify-content: flex-start; }
 
 /* Toasts */

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HoldOn QR code maker</title>
+  <style>
+    body { margin: 0; padding: 20px; background: #ddd; font-family: system-ui, sans-serif; display: grid; gap: 16px; justify-items: start; }
+    canvas { background: #fff; max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <!-- Draws the QR code and the poster. Open it from the local test server (tools/serve.ps1). -->
+  <p>Right-click a picture and choose "Save image as…".</p>
+  <canvas id="qr"></canvas>
+  <canvas id="poster" width="1080" height="1350"></canvas>
+  <script type="module">
+    import { qrMatrix } from '../js/qr.js';
+    const URL_TEXT = 'https://76goofygoofybro.github.io/HoldOn/';
+    const m = qrMatrix(URL_TEXT);
+    const QUIET = 4;
+
+    function drawQR(ctx, x0, y0, px) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x0, y0, (m.length + QUIET * 2) * px, (m.length + QUIET * 2) * px);
+      ctx.fillStyle = '#000';
+      m.forEach((row, y) => row.forEach((dark, x) => {
+        if (dark) ctx.fillRect(x0 + (x + QUIET) * px, y0 + (y + QUIET) * px, px, px);
+      }));
+    }
+
+    // plain QR code
+    const px = 24;
+    const qr = document.getElementById('qr');
+    qr.width = qr.height = (m.length + QUIET * 2) * px;
+    drawQR(qr.getContext('2d'), 0, 0, px);
+
+    // poster
+    const P = document.getElementById('poster');
+    const c = P.getContext('2d');
+    c.fillStyle = '#0f1115';
+    c.fillRect(0, 0, P.width, P.height);
+    const icon = new Image();
+    icon.src = '../icons/icon-192.png';
+    await icon.decode();
+    c.drawImage(icon, P.width / 2 - 70, 70, 140, 140);
+    c.textAlign = 'center';
+    c.fillStyle = '#ffffff';
+    c.font = '900 96px system-ui, "Segoe UI", sans-serif';
+    c.fillText('HoldOn', P.width / 2, 300);
+    c.fillStyle = '#a3aab8';
+    c.font = '600 44px system-ui, "Segoe UI", sans-serif';
+    c.fillText('Quit a habit. Get stronger. Free.', P.width / 2, 370);
+    const qpx = 18;
+    const qsize = (m.length + QUIET * 2) * qpx;
+    const qx = (P.width - qsize) / 2;
+    const qy = 430;
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.roundRect(qx - 12, qy - 12, qsize + 24, qsize + 24, 28);
+    c.fill();
+    drawQR(c, qx, qy, qpx);
+    c.fillStyle = '#3ddc84';
+    c.font = '800 48px system-ui, "Segoe UI", sans-serif';
+    c.fillText('Scan with your phone camera', P.width / 2, qy + qsize + 100);
+    c.fillStyle = '#a3aab8';
+    c.font = '600 34px system-ui, "Segoe UI", sans-serif';
+    c.fillText('76goofygoofybro.github.io/HoldOn', P.width / 2, qy + qsize + 160);
+
+    window.qrInfo = { size: m.length, matrix: m.map((r) => r.map((d) => (d ? 1 : 0)).join('')) };
+    window.qrReady = true;
+  </script>
+</body>
+</html>

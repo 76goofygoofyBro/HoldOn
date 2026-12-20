@@ -8,6 +8,9 @@ import {
 import * as habits from './habits.js';
 import * as training from './training.js';
 import * as wheel from './wheel.js';
+import { qrSvg } from './qr.js';
+
+const APP_URL = 'https://76goofygoofybro.github.io/HoldOn/';
 
 const APP_VERSION = '0.1.0 (free)';
 const HEALTH = 'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.';
@@ -161,6 +164,7 @@ async function openMenu() {
       ${cloud ? saved : ''}
       <div class="menu-list">
         ${installPrompt ? '<button class="btn" data-pick="install">📲 Install app</button>' : ''}
+        <button class="btn" data-pick="share">🔗 Share HoldOn (QR code)</button>
         <button class="btn" data-pick="rename">✏️ Change name</button>
         <button class="btn" data-pick="clear">🗑️ Delete all my progress</button>
         ${cloud ? '<button class="btn" data-pick="signout">🚪 Log out</button>' : ''}
@@ -172,6 +176,7 @@ async function openMenu() {
   });
   if (!r || !r.value) return;
   if (r.value === 'install') install();
+  if (r.value === 'share') showShare();
   if (r.value === 'rename') {
     const n = await modal({
       title: 'Your name',
@@ -205,6 +210,37 @@ async function openMenu() {
     } catch (e) {
       console.warn(e);
       toast(friendlyError(e), 8000);
+    }
+  }
+}
+
+/** The QR code for the app, so a friend can scan it. */
+async function showShare() {
+  const canShare = typeof navigator.share === 'function';
+  const r = await modal({
+    title: 'Share HoldOn',
+    body: `
+      <div class="share-qr">${qrSvg(APP_URL, 'QR code for the HoldOn app')}</div>
+      <p class="share-text">Let a friend scan this with their phone camera.<br>
+        <span class="share-url">${APP_URL.replace('https://', '').replace(/\/$/, '')}</span></p>`,
+    buttons: [
+      { label: 'Close', value: null },
+      ...(canShare ? [{ label: 'Share…', value: 'share', cls: 'green' }] : []),
+      { label: 'Copy link', value: 'copy', cls: canShare ? '' : 'green' },
+    ],
+  });
+  if (!r || !r.value) return;
+  if (r.value === 'share') {
+    try {
+      await navigator.share({ title: 'HoldOn', text: 'Quit a habit. Get stronger. Free.', url: APP_URL });
+    } catch { /* closed without sharing */ }
+  }
+  if (r.value === 'copy') {
+    try {
+      await navigator.clipboard.writeText(APP_URL);
+      toast('Link copied! Paste it in a message to a friend.');
+    } catch {
+      toast(`The link is: ${APP_URL}`, 8000);
     }
   }
 }
