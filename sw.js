@@ -1,8 +1,10 @@
 // Makes the app work offline. When online it always gets the newest files (so updates arrive by themselves);
 // when offline it uses the saved copies.
-const CACHE = 'holdon-v10';
+const CACHE = 'holdon-v11';
 const VENDOR_CACHE = 'holdon-vendor-1'; // Google's camera tool (big, never changes): kept between updates
+const REMINDER_CACHE = 'holdon-reminder'; // what the daily reminder needs (see js/reminder.js)
 const FILES = [
+  './js/reminder.js',
   './js/weight.js',
   './js/streak.js',
   './js/rest.js',
@@ -34,9 +36,76 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== VENDOR_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== VENDOR_CACHE && k !== REMINDER_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
+});
+
+/* ---------- Daily reminder (Android wakes this up about once a day) ---------- */
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function dayKey(t) {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** The reminder text. Exported for tests through self.__reminderText. */
+function reminderText(info, now) {
+  const texts = [
+    'Time to train! 💪 Even 10 push-ups count.',
+    "Spin the wheel for today's challenge. 🎡",
+    'A few minutes of training makes today a win. 🔥',
+  ];
+  const habit = (info.habits || []).reduce((best, h) => (!best || h.startedAt < best.startedAt ? h : best), null);
+  const days = habit ? Math.floor((now - habit.startedAt) / DAY_MS) : 0;
+  const n = Math.floor(now / DAY_MS);
+  if (habit && days >= 1 && n % 2 === 0) {
+    return `You've held on ${days} day${days === 1 ? '' : 's'} without ${habit.name.toLowerCase()}! Keep going. 🔥`;
+  }
+  return texts[n % texts.length];
+}
+self.__reminderText = reminderText;
+
+async function remind(now = Date.now(), force = false) {
+  const cache = await caches.open(REMINDER_CACHE);
+  const url = new URL('./reminder-info', self.registration.scope).href;
+  const res = await cache.match(url);
+  if (!res) return 'no info';
+  const info = await res.json();
+  if (!info.on) return 'off';
+  const today = dayKey(now);
+  if (!force) {
+    if (info.lastShown === today) return 'already today';
+    if (info.lastTrained === today) return 'trained today';
+    const h = new Date(now).getHours();
+    if (h < 9 || h >= 21) return 'night';
+  }
+  await self.registration.showNotification('HoldOn', {
+    body: reminderText(info, now),
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    tag: 'holdon-daily',
+  });
+  info.lastShown = today;
+  await cache.put(url, new Response(JSON.stringify(info), { headers: { 'Content-Type': 'application/json' } }));
+  return 'shown';
+}
+self.__remind = remind;
+
+self.addEventListener('periodicsync', (e) => {
+  if (e.tag === 'holdon-reminder') e.waitUntil(remind());
+});
+
+// Tapping the reminder opens HoldOn (or brings it to the front)
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const mine = wins.find((w) => w.url.startsWith(self.registration.scope));
+    if (mine) return mine.focus();
+    return self.clients.openWindow(self.registration.scope);
+  })());
 });
 
 function withTimeout(promise, ms) {

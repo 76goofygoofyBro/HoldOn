@@ -3,6 +3,9 @@
 import { getState, update } from './store.js';
 import { esc, modal, toast } from './ui.js';
 import { cameraSetting, setCameraSetting, CAMERA_SETTING_NAMES } from './camera.js';
+import {
+  reminderOn, reminderSupport, SUPPORT_TEXT, askNotifications, turnOnReminder, turnOffReminder, testReminder,
+} from './reminder.js';
 
 export const GOALS = {
   lose: { icon: '🔥', label: 'Lose weight', text: 'More moving: exercises that get your heart going, like jumping jacks and burpees.' },
@@ -112,6 +115,8 @@ export async function openSettings({ first = false } = {}) {
   };
   let camera = cameraSetting();
   let graph = !!p.weightGraph;
+  let reminder = reminderOn();
+  let support = 'checking';
 
   const pending = modal({
     title: first ? '👋 A few things about you' : '⚙️ Settings',
@@ -160,6 +165,16 @@ export async function openSettings({ first = false } = {}) {
               <button type="button" data-graph="on">On: show it on Home</button>
             </div>
             <p class="small-text muted">Write your weight now and then and see a simple line. Only you see it. Turning it off hides it; the weights you saved stay until you delete them.</p>
+          </div>
+          <div class="set-block">
+            <span class="set-label">🔔 Daily reminder</span>
+            <div class="goal-pick">
+              <button type="button" data-rem="off">Off</button>
+              <button type="button" data-rem="on">On</button>
+            </div>
+            <p class="small-text muted" data-rem-text>Checking this device…</p>
+            <button type="button" class="btn small ghost" data-rem-test hidden>Send a test reminder</button>
+            <p class="small-text muted">The reminder is made on this device; nothing is sent anywhere. This one setting is for this device only.</p>
           </div>`}
         <p class="small-text muted">Only you can see this. It is saved with your progress, and "Delete my account" deletes it too.</p>
         <p class="form-error" data-error role="alert" hidden></p>
@@ -195,6 +210,14 @@ export async function openSettings({ first = false } = {}) {
       const on = (b.dataset.graph === 'on') === graph;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
+    dlg.querySelectorAll('[data-rem]').forEach((b) => {
+      const on = (b.dataset.rem === 'on') === reminder;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+    const remText = $('[data-rem-text]');
+    if (remText) remText.textContent = support === 'checking' ? 'Checking this device…' : SUPPORT_TEXT[support];
+    const remTest = $('[data-rem-test]');
+    if (remTest) remTest.hidden = !(support === 'ok' || support === 'install');
   }
   const typed = () => ({ units: form.units, age: input('age').value, weight: input('weight').value,
     cm: input('cm').value, ft: input('ft').value, inch: input('inch').value, goal: form.goal });
@@ -228,6 +251,21 @@ export async function openSettings({ first = false } = {}) {
   }));
   dlg.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => { camera = b.dataset.cam; paint(); }));
   dlg.querySelectorAll('[data-graph]').forEach((b) => b.addEventListener('click', () => { graph = b.dataset.graph === 'on'; paint(); }));
+  if (!first) {
+    reminderSupport().then((x) => { support = x; paint(); });
+    dlg.querySelectorAll('[data-rem]').forEach((b) => b.addEventListener('click', async () => {
+      if (b.dataset.rem === 'off') { reminder = false; paint(); return; }
+      if (support !== 'ok') { reminder = false; paint(); return; } // the text says why
+      reminder = await askNotifications(); // asked now, while it is a tap
+      if (!reminder) support = 'blocked';
+      paint();
+    }));
+    $('[data-rem-test]').addEventListener('click', async () => {
+      const ok = await testReminder();
+      if (ok) toast('Sent! Look at your notifications.');
+      else { support = Notification.permission === 'denied' ? 'blocked' : support; paint(); toast('The test could not be sent.'); }
+    });
+  }
 
   // Save: check first; when something is wrong, show it and keep the box open
   const saveBtn = [...dlg.querySelectorAll('.buttons .btn')].find((b) => b.textContent === 'Save');
@@ -260,6 +298,15 @@ export async function openSettings({ first = false } = {}) {
       s.profile = { ...s.profile, ...checked.profile, asked: true };
       if (!first) s.profile.weightGraph = graph;
     });
+    if (!first && reminder !== reminderOn()) {
+      if (reminder) {
+        const res = await turnOnReminder();
+        if (res !== 'ok') { await turnOffReminder(); toast(`The reminder could not be turned on. ${SUPPORT_TEXT[res]}`, 8000); }
+        else toast('Daily reminder is on. 🔔');
+      } else {
+        await turnOffReminder();
+      }
+    }
     toast(first ? 'Saved! You can change it any time in the menu: Settings.' : 'Settings saved.');
   } else if (first) {
     update((s) => { s.profile.asked = true; });

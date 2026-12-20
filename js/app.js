@@ -12,11 +12,12 @@ import { qrSvg } from './qr.js';
 import { openSettings, GOALS } from './profile.js';
 import { calendarCard } from './streak.js';
 import { weightCard, wireWeightCard } from './weight.js';
+import { startReminderInfo, turnOffReminder } from './reminder.js';
 
 const APP_URL = 'https://76goofygoofybro.github.io/HoldOn/';
 
 // Raise this number with every update that goes online, so you can see on a phone which version it has.
-const APP_VERSION = '0.7.0 (free)';
+const APP_VERSION = '0.8.0 (free)';
 const HEALTH = 'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.';
 
 const $login = document.getElementById('login');
@@ -203,6 +204,7 @@ async function openMenu() {
     }
   }
   if (r.value === 'signout') {
+    await turnOffReminder(); // the next person on this device should not get your reminders
     await signOut();
     loggedIn = false;
     showLogin();
@@ -214,6 +216,7 @@ async function openMenu() {
     if (!ok) return;
     try {
       await deleteAccount();
+      await turnOffReminder();
       loggedIn = false;
       showLogin();
       toast('Your account and all your data are deleted.', 6000);
@@ -422,6 +425,7 @@ function start() {
     rerender();
     setTimeout(checkBadges, 0); // new badges show up right away
   });
+  startReminderInfo();
   window.addEventListener('hashchange', () => renderView(true));
   $menuBtn.addEventListener('click', openMenu);
   let lastProblemToast = 0;
