@@ -22,36 +22,51 @@ export const CAMERA_SETTING_NAMES = { ask: 'Ask every time', always: 'Always all
 const P = { nose: 0, lShoulder: 11, rShoulder: 12, lElbow: 13, rElbow: 14, lWrist: 15, rWrist: 16,
   lHip: 23, rHip: 24, lKnee: 25, rKnee: 26, lAnkle: 27, rAnkle: 28 };
 
-// angle: [a, b, c] = the angle at b. start = the position you start in; one rep = away and back again.
+// left/right: [a, b, c] = the angle at b. start = the position you start in; one rep = away and back again.
+// posture: ['flat', max°] = body must lie within max° of flat; ['upright', max°] = within max° of standing.
+// anchor: the body part that stays in place during the exercise (hands for push-ups, feet for squats…).
+//   If it moves a lot (walking, moving around), the rep does not count.
 const COUNTERS = {
   pushups: {
     left: [P.lShoulder, P.lElbow, P.lWrist], right: [P.rShoulder, P.rElbow, P.rWrist],
-    start: 'high', low: 100, high: 150, parts: 'arms',
+    start: 'high', low: 110, high: 145, parts: 'arms',
+    posture: ['flat', 40], anchor: [P.lWrist, P.rWrist],
+    pos: 'Get into the push-up position: body straight, hands on the floor.',
     tip: 'Put the phone on the floor, about 2 metres to your side, so it sees your whole body from the side.',
   },
   squats: {
     left: [P.lHip, P.lKnee, P.lAnkle], right: [P.rHip, P.rKnee, P.rAnkle],
-    start: 'high', low: 110, high: 160, parts: 'legs',
-    tip: 'Stand the phone up about 2–3 metres away, from the side or the front, so it sees you from head to feet.',
+    start: 'high', low: 120, high: 155, parts: 'legs',
+    posture: ['upright', 60], anchor: [P.lAnkle, P.rAnkle],
+    pos: 'Stand still with your feet apart to start.',
+    tip: 'Stand the phone up about 2–3 metres away, best from the side, so it sees you from head to feet.',
   },
   situps: {
     left: [P.lShoulder, P.lHip, P.lKnee], right: [P.rShoulder, P.rHip, P.rKnee],
-    start: 'high', low: 75, high: 110, parts: 'body',
+    start: 'high', low: 80, high: 110, parts: 'body',
+    posture: null, anchor: [P.lHip, P.rHip],
+    pos: '',
     tip: 'Put the phone on the floor about 2 metres to your side, so it sees you from the side.',
   },
   pullups: {
     left: [P.lShoulder, P.lElbow, P.lWrist], right: [P.rShoulder, P.rElbow, P.rWrist],
-    start: 'high', low: 90, high: 150, parts: 'arms',
+    start: 'high', low: 100, high: 145, parts: 'arms',
+    posture: ['upright', 40], anchor: [P.lWrist, P.rWrist],
+    pos: 'Hang from the bar with straight arms to start.',
     tip: 'Put the phone 2–3 metres in front of the bar, a bit low, so it sees you and the bar. Start hanging with straight arms.',
   },
   dips: {
     left: [P.lShoulder, P.lElbow, P.lWrist], right: [P.rShoulder, P.rElbow, P.rWrist],
-    start: 'high', low: 100, high: 150, parts: 'arms',
+    start: 'high', low: 110, high: 145, parts: 'arms',
+    posture: ['upright', 45], anchor: [P.lWrist, P.rWrist],
+    pos: 'Hold yourself up with straight arms to start.',
     tip: 'Put the phone about 2 metres to your side, so it sees your arms and body from the side.',
   },
   jacks: {
     left: [P.lHip, P.lShoulder, P.lWrist], right: [P.rHip, P.rShoulder, P.rWrist],
     start: 'low', low: 50, high: 130, parts: 'arms',
+    posture: ['upright', 30], anchor: 'hips-x',
+    pos: 'Stand up straight with your arms down to start.',
     tip: 'Stand the phone up about 3 metres in front of you, so it sees you from head to feet.',
   },
 };
@@ -110,6 +125,10 @@ function loadLandmarker() {
         baseOptions: { modelAssetPath: `${VENDOR}pose_landmarker_lite.task`, delegate },
         runningMode: 'VIDEO',
         numPoses: 1,
+        // a bit lower than Google's 0.5, so it keeps following you at the bottom of a rep
+        minPoseDetectionConfidence: 0.4,
+        minPosePresenceConfidence: 0.4,
+        minTrackingConfidence: 0.4,
       });
       let lm;
       try { lm = await make('GPU'); } catch { lm = await make('CPU'); }
@@ -131,31 +150,112 @@ function angleAt(lm, [a, b, c], w, h) {
   if (deg > 180) deg = 360 - deg;
   return deg;
 }
-const seen = (lm, ids) => ids.every((i) => lm[i] && (lm[i].visibility ?? 1) > 0.5);
+const vis = (lm, i) => (lm[i] ? (lm[i].visibility ?? 1) : 0);
+const median3 = (a, b, c) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
 
-/** One rep = from the start position to the other position and back. */
+/**
+ * One rep = from the start position, at least all the way to the other position, and back.
+ * A rep does NOT count when:
+ *  - the body is in the wrong position (for example standing up during "push-ups"),
+ *  - the part that should stay still moved a lot (walking, moving around),
+ *  - it was too fast to be a real rep (a jump in the tracking).
+ * A rep still counts when the tracking was lost for a moment at the bottom,
+ * if you had already gone at least halfway down before it was lost.
+ */
 export function makeRepCounter(kind) {
   const def = COUNTERS[kind];
-  let state = def.start;   // where you are now: 'high' or 'low'
-  let away = false;        // have you been to the other position?
-  let smooth = null;
+  const range = def.high - def.low;
   let reps = 0;
+  let side = -1;            // 0 = left side of the body, 1 = right side
+  let raw = [];             // the last 3 angles, to remove single jumps
+  let smooth = null;
+  let mode = 'start';       // 'start' = in the start position, 'away' = in the middle of a rep
+  let ready = false;        // true after holding the start position for a moment
+  let startSince = null;
+  let anchor0 = null;       // where the "still" body part was when the rep began
+  let stillAt = null;       // where it was when you started holding still
+  let repT = 0; let maxP = 0; let bad = false; let lostDuring = false;
+  let lastSeen = 0;
+
+  function lost(t) {
+    if (mode === 'away') {
+      lostDuring = true;
+      if (t - lastSeen > 3000) mode = 'start'; // gone for 3 seconds: forget this rep
+    }
+    startSince = null;
+    raw = [];
+  }
+
   return {
     get reps() { return reps; },
-    /** Feed one frame of body points. Returns { counted, angle, missing }. */
-    step(lm, w, h) {
-      const side = [def.left, def.right]
-        .map((ids) => ({ ids, vis: ids.reduce((s, i) => s + (lm[i]?.visibility ?? 0), 0) }))
-        .sort((x, y) => y.vis - x.vis)[0].ids;
-      if (!seen(lm, side)) return { counted: false, angle: null, missing: def.parts };
-      const a = angleAt(lm, side, w, h);
-      smooth = smooth == null ? a : smooth * 0.6 + a * 0.4;
-      if (smooth >= def.high) state = 'high';
-      else if (smooth <= def.low) state = 'low';
+    get ready() { return ready; },
+    /** No body found in this frame. */
+    lost(t = performance.now()) { lost(t); },
+    /** Feed one frame of body points. Returns { counted, missing, posture, ready }. */
+    step(lm, w, h, t = performance.now()) {
+      // which side of the body to follow: the one the camera sees best (and don't switch too easily)
+      const v0 = def.left.reduce((s, i) => s + vis(lm, i), 0);
+      const v1 = def.right.reduce((s, i) => s + vis(lm, i), 0);
+      if (side < 0) side = v1 > v0 ? 1 : 0;
+      else if (side === 0 && v1 > v0 + 0.3) side = 1;
+      else if (side === 1 && v0 > v1 + 0.3) side = 0;
+      const ids = side ? def.right : def.left;
+      // in the middle of a rep, accept a less clear picture (that is where tracking gets hard)
+      const need = mode === 'away' ? 0.25 : 0.5;
+      if (!ids.every((i) => vis(lm, i) >= need)) { lost(t); return { counted: false, missing: def.parts }; }
+      lastSeen = t;
+
+      // the angle, without single jumps, smoothed
+      raw.push(angleAt(lm, ids, w, h));
+      if (raw.length > 3) raw.shift();
+      const a = raw.length === 3 ? median3(raw[0], raw[1], raw[2]) : raw[raw.length - 1];
+      smooth = smooth == null ? a : smooth * 0.5 + a * 0.5;
+      // p: 0 = start position, 1 = all the way
+      const p = def.start === 'high' ? (def.high - smooth) / range : (smooth - def.low) / range;
+
+      // body position (lying flat or standing up)
+      const px = (i) => ({ x: lm[i].x * w, y: lm[i].y * h });
+      const S = px(side ? P.rShoulder : P.lShoulder);
+      const H = px(side ? P.rHip : P.lHip);
+      const torso = Math.hypot(S.x - H.x, S.y - H.y) || 1;
+      let posture = true;
+      if (def.posture) {
+        const deg = Math.abs((Math.atan2(S.y - H.y, S.x - H.x) * 180) / Math.PI); // 0..180
+        const fromFlat = Math.min(deg, 180 - deg);                                // 0 = lying, 90 = standing
+        posture = def.posture[0] === 'flat' ? fromFlat <= def.posture[1] : 90 - fromFlat <= def.posture[1];
+      }
+
+      // the part that should stay still
+      let A = null;
+      if (def.anchor === 'hips-x') A = { x: (px(P.lHip).x + px(P.rHip).x) / 2, y: 0 };
+      else if (vis(lm, def.anchor[side]) >= 0.3) A = px(def.anchor[side]);
+
       let counted = false;
-      if (state !== def.start) away = true;
-      else if (away) { away = false; reps++; counted = true; }
-      return { counted, angle: smooth, missing: null };
+      const moved = (from) => (from && A ? Math.hypot(A.x - from.x, A.y - from.y) / torso : 0);
+      if (mode === 'start') {
+        if (p <= 0.1 && posture) {
+          // you must hold still in the start position for a moment (not walking)
+          if (startSince == null) { startSince = t; stillAt = A; }
+          else if (moved(stillAt) > 0.25) { startSince = t; stillAt = A; ready = false; }
+          if (t - startSince >= 300) ready = true;
+          anchor0 = A;
+        } else if (!posture) {
+          startSince = null;
+        }
+        if (ready && posture && p >= 0.3) {
+          mode = 'away'; repT = t; maxP = p; bad = false; lostDuring = false;
+        }
+      } else {
+        maxP = Math.max(maxP, p);
+        if (!posture) bad = true;
+        if (moved(anchor0) > 0.3) bad = true;
+        if (p <= 0.1) {
+          const deepEnough = maxP >= 1 || (maxP >= 0.5 && lostDuring);
+          if (!bad && deepEnough && t - repT >= 350) { reps++; counted = true; }
+          mode = 'start'; startSince = t; anchor0 = A; stillAt = A;
+        }
+      }
+      return { counted, missing: null, posture, ready };
     },
   };
 }
@@ -180,6 +280,7 @@ export async function startCamera(exercise, onSave) {
   let stream = null;
   let running = true;
   let lastTime = -1;
+  let lastSeenAt = 0;
 
   const el = document.createElement('div');
   el.className = 'cam';
@@ -301,14 +402,19 @@ export async function startCamera(exercise, onSave) {
       lastTime = video.currentTime;
       const w = video.videoWidth; const h = video.videoHeight;
       if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
-      const res = landmarker.detectForVideo(video, performance.now());
+      const now = performance.now();
+      const res = landmarker.detectForVideo(video, now);
       ctx.clearRect(0, 0, w, h);
       const lm = res.landmarks && res.landmarks[0];
       if (!lm) {
-        hint("I can't see you. Move back so your whole body is in the picture.");
+        counter.lost(now);
+        if (now - lastSeenAt > 700) hint("I can't see you. Move back so your whole body is in the picture.");
       } else {
-        const r = counter.step(lm, w, h);
-        if (r.missing) hint(`I can't see ${PART_WORDS[r.missing]}. Move the phone back a little.`);
+        const r = counter.step(lm, w, h, now);
+        if (!r.missing) lastSeenAt = now;
+        if (r.missing) { if (now - lastSeenAt > 700) hint(`I can't see ${PART_WORDS[r.missing]}. Move the phone back a little.`); }
+        else if (!r.posture && def.pos) hint(def.pos);
+        else if (!r.ready) hint('Hold still in the start position…');
         else hint('');
         if (r.counted) {
           $count.textContent = counter.reps;
