@@ -1,9 +1,11 @@
 // Makes the app work offline. When online it always gets the newest files (so updates arrive by themselves);
 // when offline it uses the saved copies.
-const CACHE = 'holdon-v11';
+const CACHE = 'holdon-v12';
 const VENDOR_CACHE = 'holdon-vendor-1'; // Google's camera tool (big, never changes): kept between updates
 const REMINDER_CACHE = 'holdon-reminder'; // what the daily reminder needs (see js/reminder.js)
 const FILES = [
+  './js/i18n.js',
+  './js/i18n-da.js',
   './js/reminder.js',
   './js/weight.js',
   './js/streak.js',
@@ -51,19 +53,32 @@ function dayKey(t) {
 }
 
 /** The reminder text. Exported for tests through self.__reminderText. */
+const REMINDER_TEXTS = {
+  en: {
+    texts: [
+      'Time to train! 💪 Even 10 push-ups count.',
+      "Spin the wheel for today's challenge. 🎡",
+      'A few minutes of training makes today a win. 🔥',
+    ],
+    held: (days, name) => `You've held on ${days} day${days === 1 ? '' : 's'} without ${name}! Keep going. 🔥`,
+  },
+  da: {
+    texts: [
+      'Tid til at træne! 💪 Selv 10 armbøjninger tæller.',
+      'Drej hjulet og få dagens udfordring. 🎡',
+      'Et par minutters træning gør i dag til en sejr. 🔥',
+    ],
+    held: (days, name) => `Du har holdt ud i ${days} ${days === 1 ? 'dag' : 'dage'} uden ${name}! Bliv ved. 🔥`,
+  },
+};
+
 function reminderText(info, now) {
-  const texts = [
-    'Time to train! 💪 Even 10 push-ups count.',
-    "Spin the wheel for today's challenge. 🎡",
-    'A few minutes of training makes today a win. 🔥',
-  ];
+  const L = REMINDER_TEXTS[info.lang] || REMINDER_TEXTS.en;
   const habit = (info.habits || []).reduce((best, h) => (!best || h.startedAt < best.startedAt ? h : best), null);
   const days = habit ? Math.floor((now - habit.startedAt) / DAY_MS) : 0;
   const n = Math.floor(now / DAY_MS);
-  if (habit && days >= 1 && n % 2 === 0) {
-    return `You've held on ${days} day${days === 1 ? '' : 's'} without ${habit.name.toLowerCase()}! Keep going. 🔥`;
-  }
-  return texts[n % texts.length];
+  if (habit && days >= 1 && n % 2 === 0) return L.held(days, habit.name.toLowerCase());
+  return L.texts[n % L.texts.length];
 }
 self.__reminderText = reminderText;
 

@@ -1,4 +1,5 @@
 // Small helpers used by every screen.
+import { t, locale } from './i18n.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 /** Makes text safe to put in HTML (people's own habit and exercise names). */
@@ -15,14 +16,14 @@ export function formatDuration(ms) {
   const h = Math.floor((total % 86400) / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  if (d > 0) return `${d} d ${h} h ${m} min`;
-  if (h > 0) return `${h} h ${m} min ${s} s`;
-  if (m > 0) return `${m} min ${s} s`;
-  return `${s} s`;
+  if (d > 0) return t('{d} d {h} h {m} min', { d, h, m });
+  if (h > 0) return t('{h} h {m} min {s} s', { h, m, s });
+  if (m > 0) return t('{m} min {s} s', { m, s });
+  return t('{s} s', { s });
 }
 
 export function formatDate(time) {
-  return new Date(time).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  return new Date(time).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 /** Round progress ring. pct = 0..1 */
@@ -54,7 +55,7 @@ export function toast(message, ms = 3200) {
  * Pop-up box. buttons: [{ label, value, cls }]. Returns the value of the button pressed
  * (or null when closed). The body may hold inputs; their values come back in `inputs`.
  */
-export function modal({ title = '', body = '', buttons = [{ label: 'OK', value: true, cls: 'green' }] }) {
+export function modal({ title = '', body = '', buttons = [{ label: t('OK'), value: true, cls: 'green' }] }) {
   const dlg = document.getElementById('modal');
   if (dlg.open) dlg.close();
   dlg.innerHTML = `
@@ -86,11 +87,11 @@ export function modal({ title = '', body = '', buttons = [{ label: 'OK', value: 
   });
 }
 
-export async function confirmBox(title, text, yesLabel = 'Yes', yesCls = 'red') {
+export async function confirmBox(title, text, yesLabel = t('Yes'), yesCls = 'red') {
   const r = await modal({
     title,
     body: `<p>${text}</p>`,
-    buttons: [{ label: 'Cancel', value: false }, { label: yesLabel, value: true, cls: yesCls }],
+    buttons: [{ label: t('Cancel'), value: false }, { label: yesLabel, value: true, cls: yesCls }],
   });
   return !!(r && r.value);
 }

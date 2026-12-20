@@ -1,6 +1,7 @@
 // Counts reps with the camera. Uses Google's MediaPipe Pose (in vendor/mediapipe, Apache 2.0 licence).
 // Everything runs on the phone: the video is never saved or sent anywhere.
 import { esc, modal, toast } from './ui.js';
+import { t, tData } from './i18n.js';
 
 const VENDOR = new URL('../vendor/mediapipe/', import.meta.url).href;
 const SETTING_KEY = 'holdon.camera';       // 'ask' | 'always' | 'never' (per device)
@@ -71,14 +72,16 @@ const COUNTERS = {
   },
 };
 
+// English and Danish names (armbøjninger = push-ups, knæbøjninger = squats, mavebøjninger = sit-ups,
+// armhævninger = pull-ups, sprællemænd = jumping jacks)
 export function counterFor(name) {
   const n = name.toLowerCase();
-  if (/push/.test(n)) return 'pushups';
-  if (/squat/.test(n)) return 'squats';
-  if (/sit[\s-]?up|crunch/.test(n)) return 'situps';
-  if (/pull|chin/.test(n)) return 'pullups';
+  if (/push|armbøj/.test(n)) return 'pushups';
+  if (/squat|knæbøj/.test(n)) return 'squats';
+  if (/sit[\s-]?up|crunch|mavebøj/.test(n)) return 'situps';
+  if (/pull|chin|armhæv/.test(n)) return 'pullups';
   if (/\bdips?\b/.test(n)) return 'dips';
-  if (/jack/.test(n)) return 'jacks';
+  if (/jack|sprællem/.test(n)) return 'jacks';
   return null;
 }
 
@@ -91,23 +94,23 @@ async function askFirst() {
   if (setting === 'always') return true;
   const firstTime = !localStorage.getItem(READY_KEY);
   const r = await modal({
-    title: '📷 Use the camera to count your reps?',
+    title: t('📷 Use the camera to count your reps?'),
     body: `
-      <p>The video stays on your phone. It is never saved or sent anywhere.</p>
-      ${firstTime ? '<p class="small-text">The first time, the camera needs to download about 19 MB. Use Wi-Fi if you can.</p>' : ''}
+      <p>${t('The video stays on your phone. It is never saved or sent anywhere.')}</p>
+      ${firstTime ? `<p class="small-text">${t('The first time, the camera needs to download about 19 MB. Use Wi-Fi if you can.')}</p>` : ''}
       <div class="menu-list">
-        <button class="btn green" data-pick="once">Only this time</button>
-        <button class="btn" data-pick="always">Every time (don't ask again)</button>
-        <button class="btn" data-pick="never">Don't use the camera</button>
+        <button class="btn green" data-pick="once">${t('Only this time')}</button>
+        <button class="btn" data-pick="always">${t("Every time (don't ask again)")}</button>
+        <button class="btn" data-pick="never">${t("Don't use the camera")}</button>
       </div>
-      <p class="small-text">You can change this later in the menu: Settings.</p>`,
-    buttons: [{ label: 'Cancel', value: null }],
+      <p class="small-text">${t('You can change this later in the menu: Settings.')}</p>`,
+    buttons: [{ label: t('Cancel'), value: null }],
   });
   if (!r || !r.value) return false;
   if (r.value === 'always') setCameraSetting('always');
   if (r.value === 'never') {
     setCameraSetting('never');
-    toast('OK, no camera. You can turn it back on in the menu: Settings.', 6000);
+    toast(t('OK, no camera. You can turn it back on in the menu: Settings.'), 6000);
     return false;
   }
   return true;
@@ -285,20 +288,21 @@ export async function startCamera(exercise, onSave) {
   const el = document.createElement('div');
   el.className = 'cam';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', `Camera counting: ${exercise.name}`);
+  const exName = tData(exercise.name);
+  el.setAttribute('aria-label', t('Camera counting: {name}', { name: exName }));
   el.innerHTML = `
     <div class="cam-stage">
       <video playsinline muted></video>
       <canvas></canvas>
-      <div class="cam-count" aria-live="polite"><b>0</b><span>${esc(exercise.name.toLowerCase())}</span></div>
-      <p class="cam-hint">Loading the camera…</p>
+      <div class="cam-count" aria-live="polite"><b>0</b><span>${esc(exName.toLowerCase())}</span></div>
+      <p class="cam-hint">${t('Loading the camera…')}</p>
     </div>
-    <p class="cam-tip">${esc(def.tip)}</p>
+    <p class="cam-tip">${esc(t(def.tip))}</p>
     <div class="cam-buttons">
-      <button class="btn ghost" data-act="cancel">Cancel</button>
-      <button class="btn ghost" data-act="lines">${lines ? 'Lines: on' : 'Lines: off'}</button>
-      <button class="btn ghost" data-act="flip">Flip camera</button>
-      <button class="btn green" data-act="save">Stop and save</button>
+      <button class="btn ghost" data-act="cancel">${t('Cancel')}</button>
+      <button class="btn ghost" data-act="lines">${lines ? t('Lines: on') : t('Lines: off')}</button>
+      <button class="btn ghost" data-act="flip">${t('Flip camera')}</button>
+      <button class="btn green" data-act="save">${t('Stop and save')}</button>
     </div>`;
   document.body.appendChild(el);
   document.body.classList.add('cam-open');
@@ -321,7 +325,7 @@ export async function startCamera(exercise, onSave) {
   const onHide = () => {
     if (!running) return;
     if (document.visibilityState === 'hidden') stopStream();
-    else if (!stream) openStream().catch(() => hint('The camera could not start again. Press Cancel and try again.'));
+    else if (!stream) openStream().catch(() => hint(t('The camera could not start again. Press Cancel and try again.')));
   };
   document.addEventListener('visibilitychange', onHide);
 
@@ -342,12 +346,12 @@ export async function startCamera(exercise, onSave) {
     const reps = counter.reps;
     close();
     if (reps > 0) onSave(reps);
-    else toast('No reps were counted, so nothing was saved.');
+    else toast(t('No reps were counted, so nothing was saved.'));
   });
   el.querySelector('[data-act="lines"]').addEventListener('click', (e) => {
     lines = !lines;
     localStorage.setItem(LINES_KEY, lines ? 'on' : 'off');
-    e.target.textContent = lines ? 'Lines: on' : 'Lines: off';
+    e.target.textContent = lines ? t('Lines: on') : t('Lines: off');
   });
   el.querySelector('[data-act="flip"]').addEventListener('click', async () => {
     facing = facing === 'user' ? 'environment' : 'user';
@@ -356,7 +360,7 @@ export async function startCamera(exercise, onSave) {
 
   // 1. camera
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    hint('This browser cannot use the camera. Open HoldOn in Chrome.');
+    hint(t('This browser cannot use the camera. Open HoldOn in Chrome.'));
     return;
   }
   try {
@@ -366,34 +370,34 @@ export async function startCamera(exercise, onSave) {
       hint('');
       el.querySelector('.cam-stage').innerHTML = `
         <div class="cam-help">
-          <h3>The camera is blocked</h3>
-          <p>Chrome was told not to let HoldOn use the camera. To turn it on:</p>
+          <h3>${t('The camera is blocked')}</h3>
+          <p>${t('Chrome was told not to let HoldOn use the camera. To turn it on:')}</p>
           <ol>
-            <li>In Chrome: tap the icon to the left of the address (🔒 or ⚙︎), then <b>Permissions</b> or <b>Site settings</b>, then <b>Camera</b> → <b>Allow</b>.</li>
-            <li>If HoldOn is installed as an app: press and hold the HoldOn icon → <b>App info</b> → <b>Permissions</b> → <b>Camera</b> → <b>Allow</b>.</li>
-            <li>Then close this and press the camera button again.</li>
+            <li>${t('In Chrome: tap the icon to the left of the address (🔒 or ⚙︎), then <b>Permissions</b> or <b>Site settings</b>, then <b>Camera</b> → <b>Allow</b>.')}</li>
+            <li>${t('If HoldOn is installed as an app: press and hold the HoldOn icon → <b>App info</b> → <b>Permissions</b> → <b>Camera</b> → <b>Allow</b>.')}</li>
+            <li>${t('Then close this and press the camera button again.')}</li>
           </ol>
         </div>`;
     } else if (e && e.name === 'NotFoundError') {
-      hint('No camera was found on this device.');
+      hint(t('No camera was found on this device.'));
     } else {
-      hint('The camera could not start. Close other apps that use the camera and try again.');
+      hint(t('The camera could not start. Close other apps that use the camera and try again.'));
     }
     return;
   }
 
   // 2. Google's pose tool
-  hint(localStorage.getItem(READY_KEY) ? 'Getting ready…' : 'Downloading the camera tool (first time only, about 19 MB)…');
+  hint(localStorage.getItem(READY_KEY) ? t('Getting ready…') : t('Downloading the camera tool (first time only, about 19 MB)…'));
   let landmarker;
   try {
     landmarker = await loadLandmarker();
   } catch (e) {
     console.warn(e);
-    hint('The camera tool could not load. Check your internet and try again.');
+    hint(t('The camera tool could not load. Check your internet and try again.'));
     return;
   }
   if (!running) return;
-  hint('Get into position. Counting starts when I can see you.');
+  hint(t('Get into position. Counting starts when I can see you.'));
 
   // 3. every frame: find the body, count, draw
   const loop = () => {
@@ -408,13 +412,13 @@ export async function startCamera(exercise, onSave) {
       const lm = res.landmarks && res.landmarks[0];
       if (!lm) {
         counter.lost(now);
-        if (now - lastSeenAt > 700) hint("I can't see you. Move back so your whole body is in the picture.");
+        if (now - lastSeenAt > 700) hint(t("I can't see you. Move back so your whole body is in the picture."));
       } else {
         const r = counter.step(lm, w, h, now);
         if (!r.missing) lastSeenAt = now;
-        if (r.missing) { if (now - lastSeenAt > 700) hint(`I can't see ${PART_WORDS[r.missing]}. Move the phone back a little.`); }
-        else if (!r.posture && def.pos) hint(def.pos);
-        else if (!r.ready) hint('Hold still in the start position…');
+        if (r.missing) { if (now - lastSeenAt > 700) hint(t("I can't see {part}. Move the phone back a little.", { part: t(PART_WORDS[r.missing]) })); }
+        else if (!r.posture && def.pos) hint(t(def.pos));
+        else if (!r.ready) hint(t('Hold still in the start position…'));
         else hint('');
         if (r.counted) {
           $count.textContent = counter.reps;

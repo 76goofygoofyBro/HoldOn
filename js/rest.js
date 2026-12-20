@@ -2,6 +2,7 @@
 // It shows as a small bar above the bottom menu, so it keeps going when you change screens.
 // When the time is up, the phone vibrates and beeps.
 import { toast } from './ui.js';
+import { t } from './i18n.js';
 
 export const REST_CHOICES = [30, 60, 90];
 const KEY = 'holdon.rest'; // { end, total, label } so a reload keeps the timer
@@ -33,8 +34,8 @@ function getBar() {
     <div class="rest-row">
       <span class="rest-label"></span>
       <b class="rest-time"></b>
-      <button class="btn small ghost" data-rest="more" aria-label="Add 15 seconds">+15 s</button>
-      <button class="btn small ghost" data-rest="stop">Skip</button>
+      <button class="btn small ghost" data-rest="more" aria-label="${t('Add 15 seconds')}">${t('+15 s')}</button>
+      <button class="btn small ghost" data-rest="stop">${t('Skip')}</button>
     </div>`;
   bar.querySelector('[data-rest="more"]').addEventListener('click', () => {
     if (!state) return;
@@ -82,7 +83,7 @@ function tick() {
   const left = (state.end - Date.now()) / 1000;
   const b = getBar();
   if (left <= 0) { finish(); return; }
-  b.querySelector('.rest-label').textContent = `⏱️ Rest${state.label ? ` · ${state.label}` : ''}`;
+  b.querySelector('.rest-label').textContent = `⏱️ ${t('Rest')}${state.label ? ` · ${state.label}` : ''}`;
   b.querySelector('.rest-time').textContent = fmt(left);
   b.querySelector('.rest-fill').style.transform = `scaleX(${Math.min(1, Math.max(0, 1 - left / state.total))})`;
 }
@@ -97,10 +98,10 @@ function finish() {
   try { navigator.vibrate?.([300, 150, 300, 150, 600]); } catch { /* not all devices */ }
   const b = getBar();
   b.classList.add('done');
-  b.querySelector('.rest-label').textContent = '✅ Rest is over';
-  b.querySelector('.rest-time').textContent = 'Go! 💪';
+  b.querySelector('.rest-label').textContent = t('✅ Rest is over');
+  b.querySelector('.rest-time').textContent = t('Go! 💪');
   b.querySelector('.rest-fill').style.transform = 'scaleX(1)';
-  toast(`Rest is over! Time for the next set${label ? ` of ${label.toLowerCase()}` : ''}. 💪`);
+  toast(label ? t('Rest is over! Time for the next set of {name}. 💪', { name: label.toLowerCase() }) : t('Rest is over! Time for the next set. 💪'));
   setTimeout(() => { if (!state) hide(); }, 4000);
 }
 
@@ -139,8 +140,8 @@ export function stopRest() {
 export function restButtons() {
   return `
     <div class="rest-pick">
-      <span class="muted small-text">⏱️ Rest:</span>
-      ${REST_CHOICES.map((s) => `<button class="chip" data-rest-start="${s}">${s} s</button>`).join('')}
+      <span class="muted small-text">⏱️ ${t('Rest:')}</span>
+      ${REST_CHOICES.map((s) => `<button class="chip" data-rest-start="${s}">${t('{s} s', { s })}</button>`).join('')}
     </div>`;
 }
 

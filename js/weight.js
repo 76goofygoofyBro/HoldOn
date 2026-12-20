@@ -5,6 +5,7 @@ import { update, uid } from './store.js';
 import { esc, toast, formatDate } from './ui.js';
 import { kgToLb, lbToKg, LIMITS } from './profile.js';
 import { dayKey } from './streak.js';
+import { t, locale } from './i18n.js';
 
 const MAX_ENTRIES = 1000;
 const W = 340;   // the drawing's own size (it scales to the card)
@@ -14,8 +15,10 @@ const LINE = 'var(--purple)';
 
 const round1 = (n) => Math.round(n * 10) / 10;
 const shown = (kg, units) => round1(units === 'imperial' ? kgToLb(kg) : kg);
+// for reading: 70.9 in English, 70,9 in Danish (the input box always uses the number itself)
+const nice = (v) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
 const unitName = (units) => (units === 'imperial' ? 'lb' : 'kg');
-const shortDate = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const shortDate = (time) => new Date(time).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 
 function niceStep(range) {
   const raw = range / 3;
@@ -36,7 +39,7 @@ export function chartSvg(points, units) {
   hi = Math.ceil(hi / step) * step;
   const t0 = points[0].at;
   const t1 = points[points.length - 1].at;
-  const x = (t) => (t1 === t0 ? (PAD.l + W - PAD.r) / 2 : PAD.l + ((t - t0) / (t1 - t0)) * (W - PAD.l - PAD.r));
+  const x = (time) => (t1 === t0 ? (PAD.l + W - PAD.r) / 2 : PAD.l + ((time - t0) / (t1 - t0)) * (W - PAD.l - PAD.r));
   const y = (v) => PAD.t + (1 - (v - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
 
   const grid = [];
@@ -51,12 +54,12 @@ export function chartSvg(points, units) {
   const lastLabelY = last[1] - 10 < PAD.t - 6 ? last[1] + 18 : last[1] - 10;
   return `
     <svg class="wg-svg" viewBox="0 0 ${W} ${H}" role="img"
-      aria-label="Weight from ${esc(shortDate(t0))} to ${esc(shortDate(t1))}, latest ${points[points.length - 1].v} ${unitName(units)}">
+      aria-label="${esc(t('Weight from {a} to {b}, latest {w}', { a: shortDate(t0), b: shortDate(t1), w: `${nice(points[points.length - 1].v)} ${unitName(units)}` }))}">
       ${grid.join('')}
       <line class="wg-cross" x1="0" x2="0" y1="${PAD.t - 6}" y2="${H - PAD.b}" visibility="hidden"/>
       ${points.length > 1 ? `<path d="${path}" fill="none" stroke="${LINE}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
       ${xy.map(([a, b], i) => `<circle class="wg-dot" data-i="${i}" cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="4" fill="${LINE}"/>`).join('')}
-      <text x="${Math.min(last[0], W - PAD.r).toFixed(1)}" y="${lastLabelY.toFixed(1)}" class="wg-last" text-anchor="${points.length > 1 ? 'end' : 'middle'}">${points[points.length - 1].v} ${unitName(units)}</text>
+      <text x="${Math.min(last[0], W - PAD.r).toFixed(1)}" y="${lastLabelY.toFixed(1)}" class="wg-last" text-anchor="${points.length > 1 ? 'end' : 'middle'}">${nice(points[points.length - 1].v)} ${unitName(units)}</text>
       <text x="${PAD.l}" y="${H - 6}" class="wg-axis">${esc(shortDate(t0))}</text>
       ${t1 !== t0 ? `<text x="${W - PAD.r}" y="${H - 6}" class="wg-axis" text-anchor="end">${esc(shortDate(t1))}</text>` : ''}
     </svg>`;
@@ -72,25 +75,25 @@ export function weightCard(s) {
   const prefill = todays ? shown(todays.kg, units) : (list.length ? '' : (s.profile.weightKg != null ? shown(s.profile.weightKg, units) : ''));
   return `
     <div class="card purple" data-weight-card>
-      <div class="section-head"><h3>📈 Weight</h3><span class="muted small-text">only you see this</span></div>
+      <div class="section-head"><h3>${t('📈 Weight')}</h3><span class="muted small-text">${t('only you see this')}</span></div>
       ${points.length ? `
         <div class="wg-wrap">
           ${chartSvg(points, units)}
           <div class="wg-tip" hidden></div>
         </div>
-        ${points.length === 1 ? '<p class="muted small-text">Add your weight on another day to see a line.</p>' : ''}`
-      : '<p class="muted">Write your weight now and then, and you will see a simple line here.</p>'}
+        ${points.length === 1 ? `<p class="muted small-text">${t('Add your weight on another day to see a line.')}</p>` : ''}`
+      : `<p class="muted">${t('Write your weight now and then, and you will see a simple line here.')}</p>`}
       <form class="row" data-form="weight">
         <span class="unit-input"><input type="number" name="w" min="0" step="0.1" inputmode="decimal" required
-          value="${prefill}" placeholder="Today's weight" aria-label="Today's weight in ${unitName(units)}"><span>${unitName(units)}</span></span>
-        <button class="btn purple">${todays ? 'Update' : 'Save'}</button>
+          value="${prefill}" placeholder="${esc(t("Today's weight"))}" aria-label="${esc(t("Today's weight in {unit}", { unit: unitName(units) }))}"><span>${unitName(units)}</span></span>
+        <button class="btn purple">${todays ? t('Update') : t('Save')}</button>
       </form>
       ${recent.length ? `
-        <ul class="log" aria-label="Your saved weights">
-          ${recent.map((e) => `<li><span>${formatDate(e.at)}</span><span><b>${shown(e.kg, units)}</b> ${unitName(units)}
-            <button class="icon-btn" data-wdel="${e.id}" aria-label="Delete this weight">✕</button></span></li>`).join('')}
+        <ul class="log" aria-label="${esc(t('Your saved weights'))}">
+          ${recent.map((e) => `<li><span>${formatDate(e.at)}</span><span><b>${nice(shown(e.kg, units))}</b> ${unitName(units)}
+            <button class="icon-btn" data-wdel="${e.id}" aria-label="${esc(t('Delete this weight'))}">✕</button></span></li>`).join('')}
         </ul>` : ''}
-      <p class="muted small-text">Your weight goes up and down a little every day. That's normal. There are no goals here, just the line.</p>
+      <p class="muted small-text">${t("Your weight goes up and down a little every day. That's normal. There are no goals here, just the line.")}</p>
     </div>`;
 }
 
@@ -104,10 +107,10 @@ export function wireWeightCard(root, s) {
   card.querySelector('[data-form="weight"]').addEventListener('submit', (e) => {
     e.preventDefault();
     const raw = Number(String(e.target.elements.w.value).replace(',', '.'));
-    if (!Number.isFinite(raw) || raw <= 0) { toast('Type your weight as a number.'); return; }
+    if (!Number.isFinite(raw) || raw <= 0) { toast(t('Type your weight as a number.')); return; }
     const kg = round1(units === 'imperial' ? lbToKg(raw) : raw);
     if (kg < LIMITS.kgMin || kg > LIMITS.kgMax) {
-      toast(units === 'imperial' ? 'The weight must be from 55 to 660 lb.' : 'The weight must be from 25 to 300 kg.');
+      toast(units === 'imperial' ? t('The weight must be from 55 to 660 lb.') : t('The weight must be from 25 to 300 kg.'));
       return;
     }
     const today = dayKey(Date.now());
@@ -120,7 +123,7 @@ export function wireWeightCard(root, s) {
       if (st.weights.length > MAX_ENTRIES) st.weights = st.weights.sort((a, b) => a.at - b.at).slice(-MAX_ENTRIES);
       st.profile.weightKg = kg; // Settings shows your newest weight too
     });
-    toast(replaced ? "Updated today's weight." : 'Saved.');
+    toast(replaced ? t("Updated today's weight.") : t('Saved.'));
   });
 
   card.querySelectorAll('[data-wdel]').forEach((b) => b.addEventListener('click', () => {
@@ -144,7 +147,7 @@ export function wireWeightCard(root, s) {
     cross.setAttribute('visibility', 'visible');
     dots.forEach((x, i) => x.setAttribute('r', i === best ? 6 : 4));
     const e = list[best];
-    tip.textContent = `${formatDate(e.at)}: ${shown(e.kg, units)} ${unitName(units)}`;
+    tip.textContent = `${formatDate(e.at)}: ${nice(shown(e.kg, units))} ${unitName(units)}`;
     tip.hidden = false;
     const left = Math.min(Math.max((px / W) * 100, 18), 82);
     tip.style.left = `${left}%`;

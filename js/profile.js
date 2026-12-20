@@ -4,9 +4,12 @@ import { getState, update } from './store.js';
 import { esc, modal, toast } from './ui.js';
 import { cameraSetting, setCameraSetting, CAMERA_SETTING_NAMES } from './camera.js';
 import {
-  reminderOn, reminderSupport, SUPPORT_TEXT, askNotifications, turnOnReminder, turnOffReminder, testReminder,
+  reminderOn, reminderSupport, supportText, askNotifications, turnOnReminder, turnOffReminder, testReminder,
+  refreshReminderInfo,
 } from './reminder.js';
+import { t, lang, setLang, LANGS } from './i18n.js';
 
+// labels and texts are in English here and translated where they are shown: t(GOALS[k].label)
 export const GOALS = {
   lose: { icon: '🔥', label: 'Lose weight', text: 'More moving: exercises that get your heart going, like jumping jacks and burpees.' },
   fit: { icon: '⚖️', label: 'Stay in shape', text: 'A mix of everything: some strength, some moving.' },
@@ -53,9 +56,9 @@ export function formatHeight(cm, units) {
 
 /** A number from a text box: null when empty, NaN when not a number. */
 function num(v) {
-  const t = String(v ?? '').trim().replace(',', '.');
-  if (!t) return null;
-  const n = Number(t);
+  const s = String(v ?? '').trim().replace(',', '.');
+  if (!s) return null;
+  const n = Number(s);
   return Number.isFinite(n) ? n : NaN;
 }
 
@@ -67,14 +70,14 @@ export function readProfile(f) {
   const units = f.units === 'imperial' ? 'imperial' : 'metric';
   const age = num(f.age);
   if (age !== null && !(Number.isInteger(age) && age >= LIMITS.ageMin && age <= LIMITS.ageMax)) {
-    return { error: `The age must be a whole number from ${LIMITS.ageMin} to ${LIMITS.ageMax}.` };
+    return { error: t('The age must be a whole number from {a} to {b}.', { a: LIMITS.ageMin, b: LIMITS.ageMax }) };
   }
   let weightKg = num(f.weight);
   if (weightKg !== null) {
-    if (Number.isNaN(weightKg)) return { error: 'The weight must be a number.' };
+    if (Number.isNaN(weightKg)) return { error: t('The weight must be a number.') };
     if (units === 'imperial') weightKg = lbToKg(weightKg);
     if (weightKg < LIMITS.kgMin || weightKg > LIMITS.kgMax) {
-      return { error: units === 'imperial' ? 'The weight must be from 55 to 660 lb.' : 'The weight must be from 25 to 300 kg.' };
+      return { error: units === 'imperial' ? t('The weight must be from 55 to 660 lb.') : t('The weight must be from 25 to 300 kg.') };
     }
     weightKg = round1(weightKg);
   }
@@ -83,15 +86,15 @@ export function readProfile(f) {
     const ft = num(f.ft); const inch = num(f.inch);
     if (ft === null && inch === null) heightCm = null;
     else if (Number.isNaN(ft) || Number.isNaN(inch) || (inch !== null && (inch < 0 || inch >= 12))) {
-      return { error: 'Height: type feet, and inches from 0 to 11.' };
+      return { error: t('Height: type feet, and inches from 0 to 11.') };
     } else heightCm = ftInToCm(ft || 0, inch || 0);
   } else {
     heightCm = num(f.cm);
-    if (Number.isNaN(heightCm)) return { error: 'The height must be a number.' };
+    if (Number.isNaN(heightCm)) return { error: t('The height must be a number.') };
   }
   if (heightCm !== null) {
     if (heightCm < LIMITS.cmMin || heightCm > LIMITS.cmMax) {
-      return { error: units === 'imperial' ? 'The height must be from 3 ft 4 in to 8 ft 2 in.' : 'The height must be from 100 to 250 cm.' };
+      return { error: units === 'imperial' ? t('The height must be from 3 ft 4 in to 8 ft 2 in.') : t('The height must be from 100 to 250 cm.') };
     }
     heightCm = Math.round(heightCm);
   }
@@ -113,73 +116,80 @@ export async function openSettings({ first = false } = {}) {
     inch: p.heightCm == null ? '' : cmToFtIn(p.heightCm).inch,
     goal: p.goal,
   };
+  let language = lang();
   let camera = cameraSetting();
   let graph = !!p.weightGraph;
   let reminder = reminderOn();
   let support = 'checking';
 
   const pending = modal({
-    title: first ? '👋 A few things about you' : '⚙️ Settings',
+    title: first ? t('👋 A few things about you') : t('⚙️ Settings'),
     body: `
       <div class="settings">
-        ${first ? '<p>Everything here is optional. It helps HoldOn suggest exercises that fit you. You can change it later in the menu: Settings.</p>' : ''}
+        ${first ? `<p>${t('Everything here is optional. It helps HoldOn suggest exercises that fit you. You can change it later in the menu: Settings.')}</p>` : ''}
         <div class="set-row">
-          <span class="set-label">Units</span>
-          <div class="switch small-switch" role="group" aria-label="Units">
+          <span class="set-label">🌐 ${t('Language')}</span>
+          <div class="switch small-switch" role="group" aria-label="${t('Language')}">
+            ${Object.entries(LANGS).map(([k, name]) => `<button type="button" data-lang="${k}" lang="${k}">${name}</button>`).join('')}
+          </div>
+        </div>
+        <div class="set-row">
+          <span class="set-label">${t('Units')}</span>
+          <div class="switch small-switch" role="group" aria-label="${t('Units')}">
             <button type="button" data-units="metric">kg · cm</button>
             <button type="button" data-units="imperial">lb · ft/in</button>
           </div>
         </div>
-        <label class="set-row"><span class="set-label">Age</span>
-          <span class="unit-input"><input type="number" name="age" min="13" max="100" step="1" inputmode="numeric" placeholder="13–100"><span>years</span></span>
+        <label class="set-row"><span class="set-label">${t('Age')}</span>
+          <span class="unit-input"><input type="number" name="age" min="13" max="100" step="1" inputmode="numeric" placeholder="13–100"><span>${t('years')}</span></span>
         </label>
-        <label class="set-row"><span class="set-label">Weight</span>
+        <label class="set-row"><span class="set-label">${t('Weight')}</span>
           <span class="unit-input"><input type="number" name="weight" min="0" step="0.1" inputmode="decimal"><span data-wunit></span></span>
         </label>
-        <div class="set-row"><span class="set-label">Height</span>
-          <span class="unit-input" data-metric><input type="number" name="cm" min="0" step="1" inputmode="numeric" aria-label="Height in centimetres"><span>cm</span></span>
+        <div class="set-row"><span class="set-label">${t('Height')}</span>
+          <span class="unit-input" data-metric><input type="number" name="cm" min="0" step="1" inputmode="numeric" aria-label="${t('Height in centimetres')}"><span>cm</span></span>
           <span class="unit-input two" data-imperial>
-            <input type="number" name="ft" min="0" max="8" step="1" inputmode="numeric" aria-label="Height, feet"><span>ft</span>
-            <input type="number" name="inch" min="0" max="11" step="1" inputmode="numeric" aria-label="Height, inches"><span>in</span>
+            <input type="number" name="ft" min="0" max="8" step="1" inputmode="numeric" aria-label="${t('Height, feet')}"><span>ft</span>
+            <input type="number" name="inch" min="0" max="11" step="1" inputmode="numeric" aria-label="${t('Height, inches')}"><span>in</span>
           </span>
         </div>
         <div class="set-block">
-          <span class="set-label">Goal</span>
+          <span class="set-label">${t('Goal')}</span>
           <div class="goal-pick">
-            ${Object.entries(GOALS).map(([k, g]) => `<button type="button" data-goal="${k}">${g.icon} ${esc(g.label)}</button>`).join('')}
+            ${Object.entries(GOALS).map(([k, g]) => `<button type="button" data-goal="${k}">${g.icon} ${esc(t(g.label))}</button>`).join('')}
           </div>
           <p class="small-text muted" data-goal-text></p>
         </div>
         ${first ? '' : `
           <div class="set-block">
-            <span class="set-label">📷 Camera</span>
+            <span class="set-label">${t('📷 Camera')}</span>
             <div class="goal-pick">
-              ${Object.entries(CAMERA_SETTING_NAMES).map(([k, label]) => `<button type="button" data-cam="${k}">${esc(label)}</button>`).join('')}
+              ${Object.entries(CAMERA_SETTING_NAMES).map(([k, label]) => `<button type="button" data-cam="${k}">${esc(t(label))}</button>`).join('')}
             </div>
-            <p class="small-text muted">The camera can count your reps on the Train screen. The video stays on this device and is never saved or sent. This one setting is for this device only.</p>
+            <p class="small-text muted">${t('The camera can count your reps on the Train screen. The video stays on this device and is never saved or sent. This one setting is for this device only.')}</p>
           </div>
           <div class="set-block">
-            <span class="set-label">📈 Weight graph</span>
+            <span class="set-label">${t('📈 Weight graph')}</span>
             <div class="goal-pick">
-              <button type="button" data-graph="off">Off</button>
-              <button type="button" data-graph="on">On: show it on Home</button>
+              <button type="button" data-graph="off">${t('Off')}</button>
+              <button type="button" data-graph="on">${t('On: show it on Home')}</button>
             </div>
-            <p class="small-text muted">Write your weight now and then and see a simple line. Only you see it. Turning it off hides it; the weights you saved stay until you delete them.</p>
+            <p class="small-text muted">${t('Write your weight now and then and see a simple line. Only you see it. Turning it off hides it; the weights you saved stay until you delete them.')}</p>
           </div>
           <div class="set-block">
-            <span class="set-label">🔔 Daily reminder</span>
+            <span class="set-label">${t('🔔 Daily reminder')}</span>
             <div class="goal-pick">
-              <button type="button" data-rem="off">Off</button>
-              <button type="button" data-rem="on">On</button>
+              <button type="button" data-rem="off">${t('Off')}</button>
+              <button type="button" data-rem="on">${t('On')}</button>
             </div>
-            <p class="small-text muted" data-rem-text>Checking this device…</p>
-            <button type="button" class="btn small ghost" data-rem-test hidden>Send a test reminder</button>
-            <p class="small-text muted">The reminder is made on this device; nothing is sent anywhere. This one setting is for this device only.</p>
+            <p class="small-text muted" data-rem-text>${t('Checking this device…')}</p>
+            <button type="button" class="btn small ghost" data-rem-test hidden>${t('Send a test reminder')}</button>
+            <p class="small-text muted">${t('The reminder is made on this device; nothing is sent anywhere. This one setting is for this device only.')}</p>
           </div>`}
-        <p class="small-text muted">Only you can see this. It is saved with your progress, and "Delete my account" deletes it too.</p>
+        <p class="small-text muted">${t('Only you can see this. It is saved with your progress, and "Delete my account" deletes it too.')}</p>
         <p class="form-error" data-error role="alert" hidden></p>
       </div>`,
-    buttons: [{ label: first ? 'Skip' : 'Cancel', value: false }, { label: 'Save', value: true, cls: 'green' }],
+    buttons: [{ label: first ? t('Skip') : t('Cancel'), value: false }, { label: t('Save'), value: true, cls: 'green', save: true }],
   });
 
   // make the box work while it is open
@@ -189,38 +199,30 @@ export async function openSettings({ first = false } = {}) {
   const $err = $('[data-error]');
   ['age', 'weight', 'cm', 'ft', 'inch'].forEach((n) => { input(n).value = form[n]; });
 
+  const press = (sel, isOn) => dlg.querySelectorAll(sel).forEach((b) => {
+    const on = isOn(b);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  });
   function paint() {
-    dlg.querySelectorAll('[data-units]').forEach((b) => {
-      const on = b.dataset.units === form.units;
-      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-    });
+    press('[data-lang]', (b) => b.dataset.lang === language);
+    press('[data-units]', (b) => b.dataset.units === form.units);
     $('[data-wunit]').textContent = form.units === 'imperial' ? 'lb' : 'kg';
     $('[data-metric]').hidden = form.units === 'imperial';
     $('[data-imperial]').hidden = form.units !== 'imperial';
-    dlg.querySelectorAll('[data-goal]').forEach((b) => {
-      const on = b.dataset.goal === form.goal;
-      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-    });
-    $('[data-goal-text]').textContent = form.goal ? GOALS[form.goal].text : 'Pick one, or leave it empty.';
-    dlg.querySelectorAll('[data-cam]').forEach((b) => {
-      const on = b.dataset.cam === camera;
-      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-    });
-    dlg.querySelectorAll('[data-graph]').forEach((b) => {
-      const on = (b.dataset.graph === 'on') === graph;
-      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-    });
-    dlg.querySelectorAll('[data-rem]').forEach((b) => {
-      const on = (b.dataset.rem === 'on') === reminder;
-      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-    });
+    press('[data-goal]', (b) => b.dataset.goal === form.goal);
+    $('[data-goal-text]').textContent = form.goal ? t(GOALS[form.goal].text) : t('Pick one, or leave it empty.');
+    press('[data-cam]', (b) => b.dataset.cam === camera);
+    press('[data-graph]', (b) => (b.dataset.graph === 'on') === graph);
+    press('[data-rem]', (b) => (b.dataset.rem === 'on') === reminder);
     const remText = $('[data-rem-text]');
-    if (remText) remText.textContent = support === 'checking' ? 'Checking this device…' : SUPPORT_TEXT[support];
+    if (remText) remText.textContent = support === 'checking' ? t('Checking this device…') : supportText(support);
     const remTest = $('[data-rem-test]');
     if (remTest) remTest.hidden = !(support === 'ok' || support === 'install');
   }
   const typed = () => ({ units: form.units, age: input('age').value, weight: input('weight').value,
     cm: input('cm').value, ft: input('ft').value, inch: input('inch').value, goal: form.goal });
+
+  dlg.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => { language = b.dataset.lang; paint(); }));
 
   // the exact metric numbers, so switching kg → lb → kg gives back exactly what you typed
   let exact = { kg: p.weightKg, cm: p.heightCm };
@@ -262,24 +264,24 @@ export async function openSettings({ first = false } = {}) {
     }));
     $('[data-rem-test]').addEventListener('click', async () => {
       const ok = await testReminder();
-      if (ok) toast('Sent! Look at your notifications.');
-      else { support = Notification.permission === 'denied' ? 'blocked' : support; paint(); toast('The test could not be sent.'); }
+      if (ok) toast(t('Sent! Look at your notifications.'));
+      else { support = Notification.permission === 'denied' ? 'blocked' : support; paint(); toast(t('The test could not be sent.')); }
     });
   }
 
   // Save: check first; when something is wrong, show it and keep the box open
-  const saveBtn = [...dlg.querySelectorAll('.buttons .btn')].find((b) => b.textContent === 'Save');
+  const saveBtn = dlg.querySelector('.buttons .btn.green');
   let checked = null;
   saveBtn.addEventListener('click', (e) => {
-    const t = typed();
-    checked = readProfile(t);
-    if (checked.profile && t.units === 'imperial') {
+    const f = typed();
+    checked = readProfile(f);
+    if (checked.profile && f.units === 'imperial') {
       // unchanged in lb / ft: keep the exact kg / cm (no rounding drift)
       const pr = checked.profile;
-      if (exact.kg != null && pr.weightKg != null && Math.round(kgToLb(exact.kg)) === num(t.weight)) pr.weightKg = round1(exact.kg);
+      if (exact.kg != null && pr.weightKg != null && Math.round(kgToLb(exact.kg)) === num(f.weight)) pr.weightKg = round1(exact.kg);
       if (exact.cm != null && pr.heightCm != null) {
         const r = cmToFtIn(exact.cm);
-        if (r.ft === (num(t.ft) || 0) && r.inch === (num(t.inch) || 0)) pr.heightCm = Math.round(exact.cm);
+        if (r.ft === (num(f.ft) || 0) && r.inch === (num(f.inch) || 0)) pr.heightCm = Math.round(exact.cm);
       }
     }
     if (checked.error) {
@@ -292,8 +294,10 @@ export async function openSettings({ first = false } = {}) {
 
   const r = await pending;
   const saved = !!(r && r.value && checked && checked.profile);
+  const langChanged = language !== lang();
   if (saved) {
     if (!first && camera !== cameraSetting()) setCameraSetting(camera); // before update(), so the screen redraws with it
+    if (langChanged) setLang(language);
     update((s) => {
       s.profile = { ...s.profile, ...checked.profile, asked: true };
       if (!first) s.profile.weightGraph = graph;
@@ -301,16 +305,23 @@ export async function openSettings({ first = false } = {}) {
     if (!first && reminder !== reminderOn()) {
       if (reminder) {
         const res = await turnOnReminder();
-        if (res !== 'ok') { await turnOffReminder(); toast(`The reminder could not be turned on. ${SUPPORT_TEXT[res]}`, 8000); }
-        else toast('Daily reminder is on. 🔔');
+        if (res !== 'ok') { await turnOffReminder(); toast(`${t('The reminder could not be turned on.')} ${supportText(res)}`, 8000); }
+        else toast(t('Daily reminder is on. 🔔'));
       } else {
         await turnOffReminder();
       }
     }
-    toast(first ? 'Saved! You can change it any time in the menu: Settings.' : 'Settings saved.');
+    if (langChanged) {
+      await refreshReminderInfo(); // the reminder in the new language too
+      location.reload(); // every screen in the new language
+      return saved;
+    }
+    toast(first ? t('Saved! You can change it any time in the menu: Settings.') : t('Settings saved.'));
   } else if (first) {
+    if (langChanged) setLang(language); // the language counts even when skipping the rest
     update((s) => { s.profile.asked = true; });
-    toast('Skipped. You can fill it in later in the menu: Settings.');
+    if (langChanged) { location.reload(); return saved; }
+    toast(t('Skipped. You can fill it in later in the menu: Settings.'));
   }
   return saved;
 }

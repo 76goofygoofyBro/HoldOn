@@ -17,10 +17,11 @@
     <div class="login-box">
       <img src="icons/icon-192.png" alt="" class="login-logo" width="96" height="96">
       <h1>HoldOn</h1>
-      <p class="tagline">Quit a habit. Get stronger.<br>Free, for everyone.</p>
+      <p class="tagline" data-i18n-html>Quit a habit. Get stronger.<br>Free, for everyone.</p>
       <div id="login-actions"></div>
-      <p class="login-note">HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.<br>
-        Under 13? Ask a parent before you make an account. · <a href="privacy.html">Privacy</a>
+      <p class="lang-pick" id="lang-pick" aria-label="Language / Sprog"></p>
+      <p class="login-note"><span data-i18n>HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.</span><br>
+        <span data-i18n>Under 13? Ask a parent before you make an account.</span> · <a href="privacy.html" data-i18n>Privacy</a>
         · <span id="app-version"></span></p>
     </div>
   </section>
@@ -29,14 +30,14 @@
   <div id="app" class="app" hidden>
     <header class="topbar">
       <a href="#home" class="brand"><img src="icons/icon-192.png" alt="" width="28" height="28"> HoldOn</a>
-      <button id="menu-btn" class="avatar" aria-label="Menu"></button>
+      <button id="menu-btn" class="avatar" aria-label="Menu" data-i18n-aria="Menu"></button>
     </header>
     <main id="view" class="view"></main>
-    <nav class="tabbar" aria-label="Main">
-      <a href="#home" data-tab="home"><span class="ti">🏠</span>Home</a>
-      <a href="#quit" data-tab="quit"><span class="ti">⏳</span>Quit</a>
-      <a href="#train" data-tab="train"><span class="ti">💪</span>Train</a>
-      <a href="#wheel" data-tab="wheel"><span class="ti">🎡</span>Wheel</a>
+    <nav class="tabbar" aria-label="Main" data-i18n-aria="Main">
+      <a href="#home" data-tab="home"><span class="ti">🏠</span><span data-i18n>Home</span></a>
+      <a href="#quit" data-tab="quit"><span class="ti">⏳</span><span data-i18n>Quit</span></a>
+      <a href="#train" data-tab="train"><span class="ti">💪</span><span data-i18n>Train</span></a>
+      <a href="#wheel" data-tab="wheel"><span class="ti">🎡</span><span data-i18n>Wheel</span></a>
     </nav>
   </div>
 

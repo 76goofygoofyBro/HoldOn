@@ -2,6 +2,7 @@
 // (same on phone and PC). Without it: just a name, saved on this device.
 import { firebaseConfig } from './firebase-config.js';
 import { getState, update, replaceState, resetAll, setCloudSaver } from './store.js';
+import { t } from './i18n.js';
 
 const FIREBASE_VERSION = '11.0.2';
 export const cloudEnabled = !!(firebaseConfig && firebaseConfig.apiKey);
@@ -162,7 +163,7 @@ export function friendlyError(e) {
     'auth/operation-not-allowed': 'This way of logging in is not switched on yet.',
     'auth/requires-recent-login': 'For safety, log out and log in again, then try once more.',
   };
-  return words[code] || 'Something went wrong. Please try again.';
+  return t(words[code] || 'Something went wrong. Please try again.');
 }
 
 /**

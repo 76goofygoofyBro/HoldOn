@@ -1,11 +1,13 @@
 // Streak calendar on Home: the last 5 weeks.
 // Orange day = you trained (saved a set, or did a wheel challenge). Green ✓ = no slips that day.
 import { esc } from './ui.js';
+import { t, tn, locale } from './i18n.js';
 
 const WEEKS = 5;
-const DAY_NAMES = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const LONG_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// M T W T F S S in your language (5 Jan 2026 was a Monday)
+const dayNames = () => [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(2026, 0, 5 + i).toLocaleDateString(locale(), { weekday: 'narrow' }));
+const monthName = (t0) => new Date(t0).toLocaleDateString(locale(), { month: 'short' }).replace('.', '');
+const longDay = (t0) => new Date(t0).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'short' });
 
 /** "2026-12-20" in the phone's own time zone. */
 export function dayKey(t) {
@@ -75,35 +77,35 @@ export function calendarCard(s, now = Date.now()) {
   const cells = [];
   let trainedCount = 0;
   let cleanCount = 0;
-  for (let t = first, i = 0; i < WEEKS * 7; t = addDays(t, 1), i += 1) {
-    const d = new Date(t);
-    if (t > today) { cells.push(`<span class="cal-day future" aria-hidden="true">${d.getDate()}</span>`); continue; }
-    const tr = trained.has(dayKey(t));
-    const cl = clean(t);
+  for (let day = first, i = 0; i < WEEKS * 7; day = addDays(day, 1), i += 1) {
+    const d = new Date(day);
+    if (day > today) { cells.push(`<span class="cal-day future" aria-hidden="true">${d.getDate()}</span>`); continue; }
+    const tr = trained.has(dayKey(day));
+    const cl = clean(day);
     if (tr) trainedCount += 1;
     if (cl) cleanCount += 1;
-    const said = [tr && 'trained', cl && 'no slips'].filter(Boolean).join(', ') || 'nothing yet';
-    const label = `${LONG_DAYS[(d.getDay() + 6) % 7]} ${d.getDate()} ${MONTHS[d.getMonth()]}: ${said}`;
-    cells.push(`<span class="cal-day${tr ? ' trained' : ''}${cl ? ' clean' : ''}${t === today ? ' today' : ''}" title="${esc(label)}" aria-label="${esc(label)}">${d.getDate()}</span>`);
+    const said = [tr && t('trained'), cl && t('no slips')].filter(Boolean).join(', ') || t('nothing yet');
+    const label = `${longDay(day)}: ${said}`;
+    cells.push(`<span class="cal-day${tr ? ' trained' : ''}${cl ? ' clean' : ''}${day === today ? ' today' : ''}" title="${esc(label)}" aria-label="${esc(label)}">${d.getDate()}</span>`);
   }
-  const m1 = MONTHS[new Date(first).getMonth()];
-  const m2 = MONTHS[new Date(last).getMonth()];
+  const m1 = monthName(first);
+  const m2 = monthName(last);
   const lines = [];
-  if (trainedInARow >= 1) lines.push(`<span class="orange-text">🔥 <b>${trainedInARow}</b> day${trainedInARow === 1 ? '' : 's'} in a row with training</span>`);
-  if (cleanInARow >= 1) lines.push(`<span class="green-text">✓ <b>${cleanInARow}</b> day${cleanInARow === 1 ? '' : 's'} in a row with no slips</span>`);
+  if (trainedInARow >= 1) lines.push(`<span class="orange-text">🔥 ${tn(trainedInARow, '<b>{n}</b> day in a row with training', '<b>{n}</b> days in a row with training')}</span>`);
+  if (cleanInARow >= 1) lines.push(`<span class="green-text">✓ ${tn(cleanInARow, '<b>{n}</b> day in a row with no slips', '<b>{n}</b> days in a row with no slips')}</span>`);
   const empty = !trainedCount && !cleanCount;
   return `
     <div class="card">
-      <div class="section-head"><h3>📅 Your days</h3><span class="muted small-text">${m1 === m2 ? m1 : `${m1} – ${m2}`}</span></div>
+      <div class="section-head"><h3>${t('📅 Your days')}</h3><span class="muted small-text">${m1 === m2 ? m1 : `${m1} – ${m2}`}</span></div>
       ${lines.length ? `<div class="streaks">${lines.join('')}</div>` : ''}
-      <div class="cal" role="group" aria-label="The last ${WEEKS} weeks">
-        ${DAY_NAMES.map((n) => `<span class="cal-head" aria-hidden="true">${n}</span>`).join('')}
+      <div class="cal" role="group" aria-label="${esc(t('The last {n} weeks', { n: WEEKS }))}">
+        ${dayNames().map((n) => `<span class="cal-head" aria-hidden="true">${n}</span>`).join('')}
         ${cells.join('')}
       </div>
       <div class="cal-legend muted small-text">
-        <span><i class="cal-key trained"></i> Trained</span>
-        <span><i class="cal-key clean">✓</i> No slips</span>
+        <span><i class="cal-key trained"></i> ${t('Trained')}</span>
+        <span><i class="cal-key clean">✓</i> ${t('No slips')}</span>
       </div>
-      ${empty ? '<p class="muted small-text">Train, do a wheel challenge, or start a habit clock, and your days fill up here.</p>' : ''}
+      ${empty ? `<p class="muted small-text">${t('Train, do a wheel challenge, or start a habit clock, and your days fill up here.')}</p>` : ''}
     </div>`;
 }

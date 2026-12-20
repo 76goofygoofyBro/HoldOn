@@ -3,6 +3,7 @@ import { getState, update, DEFAULT_WHEEL } from './store.js';
 import { esc, toast, confirmBox } from './ui.js';
 import { GOALS, GOAL_WHEEL } from './profile.js';
 import { markTrained } from './streak.js';
+import { t, tData, sameName } from './i18n.js';
 
 const COLORS = ['#a78bfa', '#3ddc84', '#ff9d4d', '#5cc8ff', '#ff5d6c', '#ffd166', '#f472b6', '#2dd4bf'];
 const MAX_OPTIONS = 16;
@@ -35,7 +36,8 @@ function draw(canvas, options) {
   const r = size / 2;
   const seg = (Math.PI * 2) / options.length;
   ctx.clearRect(0, 0, size, size);
-  options.forEach((text, i) => {
+  options.forEach((saved, i) => {
+    const text = tData(saved);
     const a0 = rotation + i * seg;
     ctx.beginPath();
     ctx.moveTo(r, r);
@@ -85,45 +87,45 @@ export function render(root, sub) {
   const urgeNow = pendingUrge || (result && result.urge);
   // challenges that fit your goal and are not on the wheel yet
   const goal = GOALS[s.profile.goal] ? s.profile.goal : null;
-  const onWheel = new Set(options.map((o) => o.toLowerCase()));
-  const ideas = goal ? GOAL_WHEEL[goal].filter((t) => !onWheel.has(t.toLowerCase())) : [];
+  const onWheel = (text) => options.some((o) => sameName(o, text));
+  const ideas = goal ? GOAL_WHEEL[goal].filter((x) => !onWheel(x)) : [];
   const full = options.length >= MAX_OPTIONS;
 
   root.innerHTML = `
     <div class="hello">
-      <h2>The wheel</h2>
-      <p>Spin it and do what it says. Change the options below.</p>
+      <h2>${t('The wheel')}</h2>
+      <p>${t('Spin it and do what it says. Change the options below.')}</p>
     </div>
-    ${urgeNow ? '<div class="banner">🔥 Beat the urge! Instead of scrolling, do this:</div>' : ''}
+    ${urgeNow ? `<div class="banner">${t('🔥 Beat the urge! Instead of scrolling, do this:')}</div>` : ''}
     <div class="card purple">
       <div class="wheel-wrap">
         <div class="wheel-pointer"></div>
-        <canvas aria-label="Challenge wheel with ${options.length} options"></canvas>
+        <canvas aria-label="${esc(t('Challenge wheel with {n} options', { n: options.length }))}"></canvas>
         <div class="wheel-hub">🎡</div>
       </div>
       <div class="result" data-result>
-        ${result ? resultHtml(result) : `<button class="btn purple wide" data-act="spin">Spin!</button>`}
+        ${result ? resultHtml(result) : `<button class="btn purple wide" data-act="spin">${t('Spin!')}</button>`}
       </div>
     </div>
     <div class="card">
-      <h3>Wheel options (${options.length}/${MAX_OPTIONS})</h3>
+      <h3>${t('Wheel options ({n}/{max})', { n: options.length, max: MAX_OPTIONS })}</h3>
       <ul class="opt-list">
         ${options.map((o, i) => `
-          <li><span class="dot" style="background:${colorFor(i, options.length)}"></span><span>${esc(o)}</span>
-          <button class="icon-btn" data-remove="${i}" aria-label="Remove ${esc(o)}" ${options.length <= MIN_OPTIONS ? 'disabled' : ''}>✕</button></li>`).join('')}
+          <li><span class="dot" style="background:${colorFor(i, options.length)}"></span><span>${esc(tData(o))}</span>
+          <button class="icon-btn" data-remove="${i}" aria-label="${esc(t('Remove {name}', { name: tData(o) }))}" ${options.length <= MIN_OPTIONS ? 'disabled' : ''}>✕</button></li>`).join('')}
       </ul>
       <form class="row" data-form="add">
-        <input type="text" maxlength="40" placeholder="New option, e.g. 25 jumping jacks" aria-label="New wheel option" ${options.length >= MAX_OPTIONS ? 'disabled' : ''}>
-        <button class="btn purple" ${options.length >= MAX_OPTIONS ? 'disabled' : ''}>Add</button>
+        <input type="text" maxlength="40" placeholder="${esc(t('New option, e.g. 25 jumping jacks'))}" aria-label="${esc(t('New wheel option'))}" ${options.length >= MAX_OPTIONS ? 'disabled' : ''}>
+        <button class="btn purple" ${options.length >= MAX_OPTIONS ? 'disabled' : ''}>${t('Add')}</button>
       </form>
       ${ideas.length ? `
         <div>
-          <div class="muted small-text" style="margin-bottom:6px">Ideas for your goal (${GOALS[goal].icon} ${esc(GOALS[goal].label)}). Tap to add:</div>
+          <div class="muted small-text" style="margin-bottom:6px">${t('Ideas for your goal ({goal}). Tap to add:', { goal: `${GOALS[goal].icon} ${esc(t(GOALS[goal].label))}` })}</div>
           <div class="chips">
-            ${ideas.map((t) => `<button class="chip" data-idea="${esc(t)}" ${full ? 'disabled' : ''}>+ ${esc(t)}</button>`).join('')}
+            ${ideas.map((x) => `<button class="chip" data-idea="${esc(x)}" ${full ? 'disabled' : ''}>+ ${esc(tData(x))}</button>`).join('')}
           </div>
         </div>` : ''}
-      <button class="btn small ghost" data-act="defaults" style="justify-self:start">Go back to the first options</button>
+      <button class="btn small ghost" data-act="defaults" style="justify-self:start">${t('Go back to the first options')}</button>
     </div>`;
 
   const canvas = root.querySelector('canvas');
@@ -140,20 +142,20 @@ export function render(root, sub) {
     e.preventDefault();
     const text = e.target.querySelector('input').value.trim();
     if (!text) return;
-    if (getState().wheel.options.some((o) => o.toLowerCase() === text.toLowerCase())) { toast("That's already on the wheel."); return; }
+    if (getState().wheel.options.some((o) => sameName(o, text))) { toast(t("That's already on the wheel.")); return; }
     update((st) => { if (st.wheel.options.length < MAX_OPTIONS) st.wheel.options.push(text); });
   });
   root.querySelectorAll('[data-idea]').forEach((b) => b.addEventListener('click', () => {
     const text = b.dataset.idea;
     update((st) => {
-      if (st.wheel.options.length < MAX_OPTIONS && !st.wheel.options.some((o) => o.toLowerCase() === text.toLowerCase())) {
+      if (st.wheel.options.length < MAX_OPTIONS && !st.wheel.options.some((o) => sameName(o, text))) {
         st.wheel.options.push(text);
       }
     });
-    toast(`Added to the wheel: ${text}`);
+    toast(t('Added to the wheel: {name}', { name: tData(text) }));
   }));
   root.querySelector('[data-act="defaults"]').addEventListener('click', async () => {
-    if (await confirmBox('Go back to the first options?', 'Your own options will be removed from the wheel.', 'Yes', 'purple')) {
+    if (await confirmBox(t('Go back to the first options?'), t('Your own options will be removed from the wheel.'), t('Yes'), 'purple')) {
       update((st) => { st.wheel.options = [...DEFAULT_WHEEL]; });
     }
   });
@@ -163,11 +165,11 @@ export function render(root, sub) {
 
 function resultHtml(r) {
   return `
-    <div class="muted">The wheel says:</div>
-    <div class="what">${esc(r.text)}</div>
+    <div class="muted">${t('The wheel says:')}</div>
+    <div class="what">${esc(tData(r.text))}</div>
     <div class="actions" style="justify-content:center">
-      <button class="btn green" data-act="done">Done it ✓</button>
-      <button class="btn ghost" data-act="spin">Spin again</button>
+      <button class="btn green" data-act="done">${t('Done it ✓')}</button>
+      <button class="btn ghost" data-act="spin">${t('Spin again')}</button>
     </div>`;
 }
 
@@ -183,7 +185,7 @@ function bindResult(root, canvas) {
       if (wasUrge) st.stats.urgesBeaten += 1;
       markTrained(st);
     });
-    toast(wasUrge ? 'Urge beaten! 🔥 That made you stronger.' : 'Challenge done! 🎉');
+    toast(wasUrge ? t('Urge beaten! 🔥 That made you stronger.') : t('Challenge done! 🎉'));
   });
 }
 
@@ -204,7 +206,7 @@ function spin(root, canvas) {
   const start = rotation;
   const end = rotation + 5 * TAU + extra;
   const box = root.querySelector('[data-result]');
-  box.innerHTML = '<div class="muted">Spinning…</div>';
+  box.innerHTML = `<div class="muted">${t('Spinning…')}</div>`;
   spinning = true;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const ms = reduce ? 300 : SPIN_MS;

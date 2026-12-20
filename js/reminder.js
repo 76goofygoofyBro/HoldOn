@@ -4,6 +4,7 @@
 // Nothing is sent anywhere: the reminder is made on this device.
 import { getState, subscribe } from './store.js';
 import { dayKey } from './streak.js';
+import { t, tData, lang } from './i18n.js';
 
 const SETTING = 'holdon.reminder';         // 'on' | 'off' (this device only)
 const CACHE = 'holdon-reminder';           // what the helper needs to write the reminder
@@ -38,12 +39,13 @@ export async function reminderSupport() {
   }
 }
 
-export const SUPPORT_TEXT = {
-  ok: 'Android picks the time, about once a day, between 9:00 and 21:00. It only reminds you on days you haven\'t trained yet.',
-  install: 'First install HoldOn on this phone (menu: Install app, or Chrome\'s menu: Add to Home screen). Then turn this on.',
-  blocked: 'Notifications are blocked for HoldOn. To allow them: Chrome\'s menu ⋮ → Settings → Site settings → Notifications → find HoldOn → Allow.',
-  no: 'This device or browser can\'t send reminders by itself. It works in Chrome on Android, with HoldOn installed.',
+const SUPPORT_EN = {
+  ok: "Android picks the time, about once a day, between 9:00 and 21:00. It only reminds you on days you haven't trained yet.",
+  install: "First install HoldOn on this phone (menu: Install app, or Chrome's menu: Add to Home screen). Then turn this on.",
+  blocked: "Notifications are blocked for HoldOn. To allow them: Chrome's menu ⋮ → Settings → Site settings → Notifications → find HoldOn → Allow.",
+  no: "This device or browser can't send reminders by itself. It works in Chrome on Android, with HoldOn installed.",
 };
+export const supportText = (k) => t(SUPPORT_EN[k] || SUPPORT_EN.no);
 
 /** Ask for notifications (must be called from a tap). Returns true when allowed. */
 export async function askNotifications() {
@@ -66,9 +68,10 @@ async function writeInfo() {
     const old = await c.match(infoUrl()).then((r) => (r ? r.json() : {})).catch(() => ({}));
     const info = {
       on: reminderOn(),
+      lang: lang(),
       lastShown: old.lastShown || '',
       lastTrained,
-      habits: reminderOn() ? s.habits.map((h) => ({ name: h.name, startedAt: h.startedAt })) : [],
+      habits: reminderOn() ? s.habits.map((h) => ({ name: tData(h.name), startedAt: h.startedAt })) : [],
     };
     await c.put(infoUrl(), new Response(JSON.stringify(info), { headers: { 'Content-Type': 'application/json' } }));
   } catch { /* the reminder then just uses what it had */ }
@@ -102,7 +105,7 @@ export async function testReminder() {
   const reg = await registration();
   if (!reg) return false;
   await reg.showNotification('HoldOn', {
-    body: 'This is how your daily reminder will look. 🔔',
+    body: t('This is how your daily reminder will look. 🔔'),
     icon: './icons/icon-192.png',
     badge: './icons/icon-192.png',
     tag: 'holdon-test',
@@ -111,6 +114,9 @@ export async function testReminder() {
 }
 
 let timer = null;
+/** Write the helper's info again now (for example after the language changed). */
+export function refreshReminderInfo() { if (reminderOn()) return writeInfo(); return Promise.resolve(); }
+
 /** Keep the helper's info fresh while the reminder is on. */
 export function startReminderInfo() {
   if (reminderOn()) writeInfo();

@@ -36,6 +36,8 @@ Then open **http://localhost:8123** in Chrome or Edge. Stop it with Ctrl+C.
 | `firestore.rules` | online saving rule: each person can only see their own progress |
 | `privacy.html` | the privacy page: what is saved, why, and how to delete it |
 | `js/profile.js` | settings: units (kg/cm or lb/ft-in), age 13–100, weight, height, goal; first-time screen; goal suggestions |
+| `js/i18n.js` | languages: `t('English text')` gives the text in the chosen language (English or Danish, saved on the device); `tData()` shows the ready-made names in Danish |
+| `js/i18n-da.js` | the Danish texts (English text → Danish text) |
 | `js/reminder.js` | daily reminder with no server: Chrome's periodic background sync wakes `sw.js` about once a day (Android, app installed); skipped on days you trained and at night |
 | `js/weight.js` | optional weight graph on Home (off until turned on in Settings); no goals, only you see it |
 | `js/streak.js` | streak calendar on Home: last 5 weeks, orange = trained, ✓ = no slips, days in a row |
