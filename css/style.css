@@ -78,6 +78,24 @@ input:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, .chip:focus-vi
 .switch button.on { background: var(--card2); color: var(--text); }
 .login-form { display: grid; gap: 10px; text-align: left; }
 .form-error { color: var(--red); font-size: .9rem; line-height: 1.4; }
+/* ---------- Settings ---------- */
+.settings { display: grid; gap: 14px; }
+.set-row { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 10px; }
+.set-label { color: var(--text); font-weight: 600; }
+.set-block { display: grid; gap: 8px; }
+.settings .switch { background: var(--bg); }
+.unit-input { display: flex; align-items: center; gap: 8px; }
+.unit-input[hidden] { display: none; }
+.unit-input input { flex: 1; }
+.unit-input.two input { flex: 1 1 0; }
+.unit-input span { color: var(--muted); min-width: 1.6em; }
+.goal-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.goal-pick button {
+  border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 999px;
+  padding: .5em .9em; font-weight: 600; cursor: pointer;
+}
+.goal-pick button.on { border-color: var(--green); background: rgba(61, 220, 132, .14); color: var(--green); }
+.goal-pick button:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
 .link-btn { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 4px; justify-self: center; }
 .link-btn:hover { color: var(--text); }
 

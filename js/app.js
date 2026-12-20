@@ -9,12 +9,12 @@ import * as habits from './habits.js';
 import * as training from './training.js';
 import * as wheel from './wheel.js';
 import { qrSvg } from './qr.js';
-import { cameraSetting, setCameraSetting, CAMERA_SETTING_NAMES } from './camera.js';
+import { openSettings, GOALS } from './profile.js';
 
 const APP_URL = 'https://76goofygoofybro.github.io/HoldOn/';
 
 // Raise this number with every update that goes online, so you can see on a phone which version it has.
-const APP_VERSION = '0.3.1 (free)';
+const APP_VERSION = '0.4.0 (free)';
 const HEALTH = 'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.';
 
 const $login = document.getElementById('login');
@@ -164,11 +164,12 @@ async function openMenu() {
     body: `
       <p class="small-text">${cloud ? `${how}. Your progress is saved online.` : 'Your progress is saved on this device.'}</p>
       ${cloud ? saved : ''}
+      ${GOALS[getState().profile.goal] ? `<p class="small-text">Your goal: ${GOALS[getState().profile.goal].icon} ${GOALS[getState().profile.goal].label}</p>` : ''}
       <div class="menu-list">
         ${installPrompt ? '<button class="btn" data-pick="install">📲 Install app</button>' : ''}
         <button class="btn" data-pick="share">🔗 Share HoldOn (QR code)</button>
+        <button class="btn" data-pick="settings">⚙️ Settings</button>
         <button class="btn" data-pick="rename">✏️ Change name</button>
-        <button class="btn" data-pick="camera">📷 Camera: ${CAMERA_SETTING_NAMES[cameraSetting()]}</button>
         <button class="btn" data-pick="clear">🗑️ Delete all my progress</button>
         ${cloud ? '<button class="btn" data-pick="signout">🚪 Log out</button>' : ''}
         ${cloud ? '<button class="btn danger-text" data-pick="delete">❌ Delete my account</button>' : ''}
@@ -180,25 +181,7 @@ async function openMenu() {
   if (!r || !r.value) return;
   if (r.value === 'install') install();
   if (r.value === 'share') showShare();
-  if (r.value === 'camera') {
-    const now = cameraSetting();
-    const pick = await modal({
-      title: '📷 Camera',
-      body: `
-        <p>The camera can count your reps on the Train screen. The video stays on this phone and is never saved or sent.</p>
-        <div class="menu-list">
-          ${Object.entries(CAMERA_SETTING_NAMES).map(([k, label]) =>
-            `<button class="btn ${k === now ? 'green' : ''}" data-pick="${k}">${k === now ? '✓ ' : ''}${label}</button>`).join('')}
-        </div>
-        <p class="small-text">This setting is for this device only.</p>`,
-      buttons: [{ label: 'Close', value: null }],
-    });
-    if (pick && pick.value && pick.value !== now) {
-      setCameraSetting(pick.value);
-      toast(`Camera: ${CAMERA_SETTING_NAMES[pick.value]}`);
-      rerender(); // show or hide the camera buttons
-    }
-  }
+  if (r.value === 'settings') openSettings();
   if (r.value === 'rename') {
     const n = await modal({
       title: 'Your name',
@@ -421,6 +404,8 @@ function showApp() {
   $app.hidden = false;
   renderView(true);
   checkBadges();
+  // the first time: ask about you (age, weight, height, goal), with Save or Skip
+  if (!getState().profile.asked) setTimeout(() => openSettings({ first: true }), 400);
 }
 
 /* ---------------- Start ---------------- */

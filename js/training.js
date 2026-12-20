@@ -2,6 +2,7 @@
 import { getState, update, uid } from './store.js';
 import { esc, ring, toast, modal, confirmBox, formatDate, DAY } from './ui.js';
 import { counterFor, cameraSetting, startCamera } from './camera.js';
+import { GOALS, GOAL_EXERCISES } from './profile.js';
 
 export const EXERCISE_PRESETS = [
   { name: 'Pull-ups', icon: '🧗' },
@@ -10,6 +11,7 @@ export const EXERCISE_PRESETS = [
   { name: 'Sit-ups', icon: '🔥' },
   { name: 'Dips', icon: '🏋️' },
   { name: 'Burpees', icon: '⚡' },
+  { name: 'Jumping jacks', icon: '🤸' },
 ];
 
 export function bestEver(ex) {
@@ -106,7 +108,11 @@ let chosenPreset = null;
 export function render(root) {
   const s = getState();
   const taken = new Set(s.exercises.map((x) => x.name.toLowerCase()));
-  const presets = EXERCISE_PRESETS.filter((p) => !taken.has(p.name.toLowerCase()));
+  // exercises that fit your goal come first, with a ⭐
+  const goal = GOALS[s.profile.goal] ? s.profile.goal : null;
+  const good = new Set(goal ? GOAL_EXERCISES[goal] : []);
+  const presets = EXERCISE_PRESETS.filter((p) => !taken.has(p.name.toLowerCase()))
+    .sort((a, b) => Number(good.has(b.name)) - Number(good.has(a.name)));
   if (chosenPreset && !presets.some((p) => p.name === chosenPreset)) chosenPreset = null;
 
   root.innerHTML = `
@@ -117,8 +123,10 @@ export function render(root) {
     ${s.exercises.map(exerciseCard).join('') || '<p class="empty">No exercises yet. Add one below.</p>'}
     <div class="card">
       <h3>Add an exercise</h3>
+      ${goal && presets.some((p) => good.has(p.name))
+        ? `<p class="muted small-text">⭐ = good for your goal: ${GOALS[goal].icon} ${esc(GOALS[goal].label)}</p>` : ''}
       <div class="chips">
-        ${presets.map((p) => `<button class="chip ${chosenPreset === p.name ? 'on' : ''}" data-preset="${esc(p.name)}">${p.icon} ${esc(p.name)}</button>`).join('')}
+        ${presets.map((p) => `<button class="chip ${chosenPreset === p.name ? 'on' : ''}" data-preset="${esc(p.name)}">${good.has(p.name) ? '⭐ ' : ''}${p.icon} ${esc(p.name)}</button>`).join('')}
       </div>
       <form data-form="add" style="display:grid;gap:10px">
         <input type="text" data-field="name" maxlength="30" placeholder="Or type your own…" aria-label="Your own exercise">

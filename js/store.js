@@ -22,7 +22,20 @@ function fresh() {
     wheel: { options: [...DEFAULT_WHEEL] },
     stats: { urgesBeaten: 0, challengesDone: 0 },
     badges: {},            // badgeId -> time earned
+    profile: freshProfile(),
     updatedAt: 0,
+  };
+}
+
+/** Settings about you. Everything is optional. Weight and height are always stored in kg and cm. */
+export function freshProfile() {
+  return {
+    units: 'metric',       // 'metric' (kg, cm) or 'imperial' (lb, ft/in)
+    age: null,             // 13–100
+    weightKg: null,
+    heightCm: null,
+    goal: null,            // 'lose' | 'fit' | 'muscle'
+    asked: false,          // the first-time settings screen was shown (saved or skipped)
   };
 }
 
@@ -35,6 +48,7 @@ function normalize(s) {
     wheel: { ...base.wheel, ...(s.wheel || {}) },
     stats: { ...base.stats, ...(s.stats || {}) },
     badges: { ...(s.badges || {}) },
+    profile: { ...base.profile, ...(s.profile || {}) },
     habits: Array.isArray(s.habits) ? s.habits : [],
     exercises: Array.isArray(s.exercises) ? s.exercises : [],
   };
@@ -87,11 +101,12 @@ export function resetAll() {
   notify();
 }
 
-/** Deletes all progress but stays logged in. */
+/** Deletes all progress but stays logged in (and keeps your settings). */
 export function clearProgress() {
-  const user = state.user;
+  const { user, profile } = state;
   state = fresh();
   state.user = user;
+  state.profile = profile;
   state.updatedAt = Date.now();
   persist();
   notify();

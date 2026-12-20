@@ -68,6 +68,7 @@ export function modal({ title = '', body = '', buttons = [{ label: 'OK', value: 
   return new Promise((resolve) => {
     let pressed = null;
     dlg.querySelectorAll('button').forEach((btn) => {
+      if (btn.type === 'button') return; // buttons that only change something inside the box
       btn.addEventListener('click', () => {
         // buttons inside the body can carry data-pick="..." (used by the menu)
         pressed = btn.dataset.pick ? { value: btn.dataset.pick } : buttons[Number(btn.value)];

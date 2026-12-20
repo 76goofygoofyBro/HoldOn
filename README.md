@@ -35,6 +35,7 @@ Then open **http://localhost:8123** in Chrome or Edge. Stop it with Ctrl+C.
 | `manifest.webmanifest`, `sw.js`, `icons/` | make it installable and work offline |
 | `firestore.rules` | online saving rule: each person can only see their own progress |
 | `privacy.html` | the privacy page: what is saved, why, and how to delete it |
+| `js/profile.js` | settings: units (kg/cm or lb/ft-in), age 13–100, weight, height, goal; first-time screen; goal suggestions |
 | `js/camera.js` | counts reps with the camera (push-ups, squats, sit-ups, pull-ups, dips, jumping jacks); asks first; video stays on the phone |
 | `vendor/mediapipe/` | Google's MediaPipe Pose tool + "lite" body model (Apache 2.0, see `LICENSE` and `NOTICE` there), about 19 MB, only downloaded by people who use the camera |
 | `tools/serve.ps1` | runs the app on this PC for testing |

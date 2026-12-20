@@ -1,6 +1,7 @@
 // "The wheel": spin for a random challenge. Your own options. "I want it!" spins it to beat an urge.
 import { getState, update, DEFAULT_WHEEL } from './store.js';
 import { esc, toast, confirmBox } from './ui.js';
+import { GOALS, GOAL_WHEEL } from './profile.js';
 
 const COLORS = ['#a78bfa', '#3ddc84', '#ff9d4d', '#5cc8ff', '#ff5d6c', '#ffd166', '#f472b6', '#2dd4bf'];
 const MAX_OPTIONS = 16;
@@ -81,6 +82,11 @@ export function render(root, sub) {
     history.replaceState(null, '', '#wheel'); // so reloading doesn't spin again
   }
   const urgeNow = pendingUrge || (result && result.urge);
+  // challenges that fit your goal and are not on the wheel yet
+  const goal = GOALS[s.profile.goal] ? s.profile.goal : null;
+  const onWheel = new Set(options.map((o) => o.toLowerCase()));
+  const ideas = goal ? GOAL_WHEEL[goal].filter((t) => !onWheel.has(t.toLowerCase())) : [];
+  const full = options.length >= MAX_OPTIONS;
 
   root.innerHTML = `
     <div class="hello">
@@ -109,6 +115,13 @@ export function render(root, sub) {
         <input type="text" maxlength="40" placeholder="New option, e.g. 25 jumping jacks" aria-label="New wheel option" ${options.length >= MAX_OPTIONS ? 'disabled' : ''}>
         <button class="btn purple" ${options.length >= MAX_OPTIONS ? 'disabled' : ''}>Add</button>
       </form>
+      ${ideas.length ? `
+        <div>
+          <div class="muted small-text" style="margin-bottom:6px">Ideas for your goal (${GOALS[goal].icon} ${esc(GOALS[goal].label)}). Tap to add:</div>
+          <div class="chips">
+            ${ideas.map((t) => `<button class="chip" data-idea="${esc(t)}" ${full ? 'disabled' : ''}>+ ${esc(t)}</button>`).join('')}
+          </div>
+        </div>` : ''}
       <button class="btn small ghost" data-act="defaults" style="justify-self:start">Go back to the first options</button>
     </div>`;
 
@@ -129,6 +142,15 @@ export function render(root, sub) {
     if (getState().wheel.options.some((o) => o.toLowerCase() === text.toLowerCase())) { toast("That's already on the wheel."); return; }
     update((st) => { if (st.wheel.options.length < MAX_OPTIONS) st.wheel.options.push(text); });
   });
+  root.querySelectorAll('[data-idea]').forEach((b) => b.addEventListener('click', () => {
+    const text = b.dataset.idea;
+    update((st) => {
+      if (st.wheel.options.length < MAX_OPTIONS && !st.wheel.options.some((o) => o.toLowerCase() === text.toLowerCase())) {
+        st.wheel.options.push(text);
+      }
+    });
+    toast(`Added to the wheel: ${text}`);
+  }));
   root.querySelector('[data-act="defaults"]').addEventListener('click', async () => {
     if (await confirmBox('Go back to the first options?', 'Your own options will be removed from the wheel.', 'Yes', 'purple')) {
       update((st) => { st.wheel.options = [...DEFAULT_WHEEL]; });

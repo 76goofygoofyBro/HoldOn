@@ -100,14 +100,14 @@ async function askFirst() {
         <button class="btn" data-pick="always">Every time (don't ask again)</button>
         <button class="btn" data-pick="never">Don't use the camera</button>
       </div>
-      <p class="small-text">You can change this later in the menu: Camera.</p>`,
+      <p class="small-text">You can change this later in the menu: Settings.</p>`,
     buttons: [{ label: 'Cancel', value: null }],
   });
   if (!r || !r.value) return false;
   if (r.value === 'always') setCameraSetting('always');
   if (r.value === 'never') {
     setCameraSetting('never');
-    toast('OK, no camera. You can turn it back on in the menu: Camera.', 6000);
+    toast('OK, no camera. You can turn it back on in the menu: Settings.', 6000);
     return false;
   }
   return true;
