@@ -22,6 +22,7 @@ function fresh() {
     wheel: { options: [...DEFAULT_WHEEL] },
     stats: { urgesBeaten: 0, challengesDone: 0 },
     badges: {},            // badgeId -> time earned
+    activeDays: [],        // 'YYYY-MM-DD' days with a wheel challenge done (for the calendar)
     profile: freshProfile(),
     updatedAt: 0,
   };
@@ -51,6 +52,7 @@ function normalize(s) {
     profile: { ...base.profile, ...(s.profile || {}) },
     habits: Array.isArray(s.habits) ? s.habits : [],
     exercises: Array.isArray(s.exercises) ? s.exercises : [],
+    activeDays: Array.isArray(s.activeDays) ? s.activeDays.filter((d) => typeof d === 'string') : [],
   };
 }
 

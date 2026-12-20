@@ -280,6 +280,29 @@ body.cam-open { overflow: hidden; }
 }
 @keyframes pop { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
 
+/* ---------- Streak calendar ---------- */
+.streaks { display: grid; gap: 4px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cal-head { text-align: center; font-size: .75rem; color: var(--muted); font-weight: 600; }
+.cal-day {
+  position: relative; height: clamp(34px, 10.5vw, 44px); display: grid; place-items: center;
+  border-radius: 9px; background: var(--card2); font-size: .82rem; font-variant-numeric: tabular-nums;
+}
+.cal-day.future { background: transparent; color: var(--line); }
+.cal-day.trained { background: var(--orange); color: #2b1300; font-weight: 700; }
+.cal-day.clean::after {
+  content: "✓"; position: absolute; top: 1px; right: 4px; font-size: .68rem; font-weight: 800; color: var(--green);
+}
+.cal-day.trained.clean::after { color: #0b5a2c; }
+.cal-day.today { outline: 2px solid var(--text); outline-offset: -2px; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-key {
+  width: 16px; height: 16px; border-radius: 5px; display: inline-grid; place-items: center;
+  background: var(--card2); font-style: normal; font-size: .68rem; font-weight: 800; color: var(--green);
+}
+.cal-key.trained { background: var(--orange); }
+
 /* ---------- Rest timer ---------- */
 .rest-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rest-bar {

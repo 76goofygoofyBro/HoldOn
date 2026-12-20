@@ -2,6 +2,7 @@
 import { getState, update, DEFAULT_WHEEL } from './store.js';
 import { esc, toast, confirmBox } from './ui.js';
 import { GOALS, GOAL_WHEEL } from './profile.js';
+import { markTrained } from './streak.js';
 
 const COLORS = ['#a78bfa', '#3ddc84', '#ff9d4d', '#5cc8ff', '#ff5d6c', '#ffd166', '#f472b6', '#2dd4bf'];
 const MAX_OPTIONS = 16;
@@ -180,6 +181,7 @@ function bindResult(root, canvas) {
     update((st) => {
       st.stats.challengesDone += 1;
       if (wasUrge) st.stats.urgesBeaten += 1;
+      markTrained(st);
     });
     toast(wasUrge ? 'Urge beaten! 🔥 That made you stronger.' : 'Challenge done! 🎉');
   });
