@@ -295,6 +295,9 @@ function showLogin(error) {
 
 let loginMode = 'signup'; // 'signup' (make an account) or 'login'
 
+const EYE_OPEN = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_CLOSED = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10c2.5 3.5 6 5.5 10 5.5S19.5 13.5 22 10"/><path d="M5.5 13.6 4 16M9.5 15.2 8.8 18M14.5 15.2l.7 2.8M18.5 13.6 20 16"/></svg>`;
+
 /** Login screen with Google, or email + password. */
 function renderCloudLogin(box, error) {
   const signup = loginMode === 'signup';
@@ -308,8 +311,11 @@ function renderCloudLogin(box, error) {
     <form data-form="email" class="login-form" novalidate>
       ${signup ? '<input type="text" data-field="name" maxlength="30" placeholder="Your name" aria-label="Your name" autocomplete="nickname">' : ''}
       <input type="email" data-field="email" placeholder="Email" aria-label="Email" autocomplete="email">
-      <input type="password" data-field="password" placeholder="${signup ? 'Password (at least 6 characters)' : 'Password'}"
-        aria-label="Password" autocomplete="${signup ? 'new-password' : 'current-password'}">
+      <div class="pw-wrap">
+        <input type="password" data-field="password" placeholder="${signup ? 'Password (at least 6 characters)' : 'Password'}"
+          aria-label="Password" autocomplete="${signup ? 'new-password' : 'current-password'}">
+        <button type="button" class="eye-btn" data-act="eye" aria-label="Show password" aria-pressed="false" title="Show password">${EYE_CLOSED}</button>
+      </div>
       <p class="form-error" data-error role="alert" hidden></p>
       <button class="btn green wide">${signup ? 'Make my account' : 'Log in'}</button>
       ${signup ? '' : '<button type="button" class="link-btn" data-act="forgot">Forgot your password?</button>'}
@@ -328,6 +334,19 @@ function renderCloudLogin(box, error) {
       console.warn(e);
       showError(friendlyError(e));
     }
+  });
+
+  // the eye: closed = the password is dots, open = you can read it
+  const eye = box.querySelector('[data-act="eye"]');
+  eye.addEventListener('click', () => {
+    const pw = field('password');
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    eye.innerHTML = show ? EYE_OPEN : EYE_CLOSED;
+    const label = show ? 'Hide password' : 'Show password';
+    eye.setAttribute('aria-label', label);
+    eye.title = label;
+    eye.setAttribute('aria-pressed', String(show));
   });
 
   box.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {

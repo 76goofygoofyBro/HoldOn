@@ -214,6 +214,13 @@ input:focus-visible, .btn:focus-visible, .icon-btn:focus-visible, .chip:focus-vi
 /* Buttons are in reverse order in the page (so Enter presses the main one) and shown the right way round */
 .modal .buttons { display: flex; flex-direction: row-reverse; gap: 10px; justify-content: flex-start; margin-top: 18px; flex-wrap: wrap; }
 .menu-list { display: grid; gap: 8px; }
+/* password box with the eye button inside it on the right */
+.pw-wrap { position: relative; }
+.pw-wrap input { width: 100%; padding-right: 52px; }
+.eye-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px;
+  display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.eye-btn:hover, .eye-btn[aria-pressed="true"] { color: var(--ink, #fff); }
+.eye-btn:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 .share-qr { justify-self: center; width: min(240px, 70vw); aspect-ratio: 1; border-radius: 14px; overflow: hidden; }
 .share-qr svg { display: block; width: 100%; height: 100%; }
 .share-text { text-align: center; }
