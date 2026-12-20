@@ -11,11 +11,12 @@ import * as wheel from './wheel.js';
 import { qrSvg } from './qr.js';
 import { openSettings, GOALS } from './profile.js';
 import { calendarCard } from './streak.js';
+import { weightCard, wireWeightCard } from './weight.js';
 
 const APP_URL = 'https://76goofygoofybro.github.io/HoldOn/';
 
 // Raise this number with every update that goes online, so you can see on a phone which version it has.
-const APP_VERSION = '0.6.0 (free)';
+const APP_VERSION = '0.7.0 (free)';
 const HEALTH = 'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.';
 
 const $login = document.getElementById('login');
@@ -80,6 +81,7 @@ function renderHome(root) {
         || '<div class="empty">Pick a goal, like 12 pull-ups.<br><a class="btn small orange" href="#train" style="margin-top:10px">Add an exercise</a></div>'}
     </div>
     ${calendarCard(s, now)}
+    ${s.profile.weightGraph ? weightCard(s) : ''}
     <div class="card">
       <div class="section-head"><h3>🏅 Badges</h3><span class="muted small-text">${Object.keys(s.badges).length}/${BADGES.length}</span></div>
       <div class="badges">
@@ -93,6 +95,7 @@ function renderHome(root) {
         <button class="btn purple" data-act="install">Install app</button>
       </div>` : ''}`;
   root.querySelector('[data-act="urge"]').addEventListener('click', () => { location.hash = '#wheel/urge'; });
+  wireWeightCard(root, s);
   const inst = root.querySelector('[data-act="install"]');
   if (inst) inst.addEventListener('click', install);
 }

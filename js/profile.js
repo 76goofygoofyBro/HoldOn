@@ -111,6 +111,7 @@ export async function openSettings({ first = false } = {}) {
     goal: p.goal,
   };
   let camera = cameraSetting();
+  let graph = !!p.weightGraph;
 
   const pending = modal({
     title: first ? '👋 A few things about you' : '⚙️ Settings',
@@ -151,6 +152,14 @@ export async function openSettings({ first = false } = {}) {
               ${Object.entries(CAMERA_SETTING_NAMES).map(([k, label]) => `<button type="button" data-cam="${k}">${esc(label)}</button>`).join('')}
             </div>
             <p class="small-text muted">The camera can count your reps on the Train screen. The video stays on this device and is never saved or sent. This one setting is for this device only.</p>
+          </div>
+          <div class="set-block">
+            <span class="set-label">📈 Weight graph</span>
+            <div class="goal-pick">
+              <button type="button" data-graph="off">Off</button>
+              <button type="button" data-graph="on">On: show it on Home</button>
+            </div>
+            <p class="small-text muted">Write your weight now and then and see a simple line. Only you see it. Turning it off hides it; the weights you saved stay until you delete them.</p>
           </div>`}
         <p class="small-text muted">Only you can see this. It is saved with your progress, and "Delete my account" deletes it too.</p>
         <p class="form-error" data-error role="alert" hidden></p>
@@ -180,6 +189,10 @@ export async function openSettings({ first = false } = {}) {
     $('[data-goal-text]').textContent = form.goal ? GOALS[form.goal].text : 'Pick one, or leave it empty.';
     dlg.querySelectorAll('[data-cam]').forEach((b) => {
       const on = b.dataset.cam === camera;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+    dlg.querySelectorAll('[data-graph]').forEach((b) => {
+      const on = (b.dataset.graph === 'on') === graph;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
     });
   }
@@ -214,6 +227,7 @@ export async function openSettings({ first = false } = {}) {
     paint();
   }));
   dlg.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => { camera = b.dataset.cam; paint(); }));
+  dlg.querySelectorAll('[data-graph]').forEach((b) => b.addEventListener('click', () => { graph = b.dataset.graph === 'on'; paint(); }));
 
   // Save: check first; when something is wrong, show it and keep the box open
   const saveBtn = [...dlg.querySelectorAll('.buttons .btn')].find((b) => b.textContent === 'Save');
@@ -242,7 +256,10 @@ export async function openSettings({ first = false } = {}) {
   const saved = !!(r && r.value && checked && checked.profile);
   if (saved) {
     if (!first && camera !== cameraSetting()) setCameraSetting(camera); // before update(), so the screen redraws with it
-    update((s) => { s.profile = { ...s.profile, ...checked.profile, asked: true }; });
+    update((s) => {
+      s.profile = { ...s.profile, ...checked.profile, asked: true };
+      if (!first) s.profile.weightGraph = graph;
+    });
     toast(first ? 'Saved! You can change it any time in the menu: Settings.' : 'Settings saved.');
   } else if (first) {
     update((s) => { s.profile.asked = true; });

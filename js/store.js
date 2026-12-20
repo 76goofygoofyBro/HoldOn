@@ -23,6 +23,7 @@ function fresh() {
     stats: { urgesBeaten: 0, challengesDone: 0 },
     badges: {},            // badgeId -> time earned
     activeDays: [],        // 'YYYY-MM-DD' days with a wheel challenge done (for the calendar)
+    weights: [],           // { id, at, kg } for the weight graph (only when turned on)
     profile: freshProfile(),
     updatedAt: 0,
   };
@@ -37,6 +38,7 @@ export function freshProfile() {
     heightCm: null,
     goal: null,            // 'lose' | 'fit' | 'muscle'
     asked: false,          // the first-time settings screen was shown (saved or skipped)
+    weightGraph: false,    // show the weight graph on Home (off until turned on)
   };
 }
 
@@ -53,6 +55,7 @@ function normalize(s) {
     habits: Array.isArray(s.habits) ? s.habits : [],
     exercises: Array.isArray(s.exercises) ? s.exercises : [],
     activeDays: Array.isArray(s.activeDays) ? s.activeDays.filter((d) => typeof d === 'string') : [],
+    weights: Array.isArray(s.weights) ? s.weights.filter((w) => w && Number.isFinite(w.kg) && Number.isFinite(w.at)) : [],
   };
 }
 

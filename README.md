@@ -36,6 +36,7 @@ Then open **http://localhost:8123** in Chrome or Edge. Stop it with Ctrl+C.
 | `firestore.rules` | online saving rule: each person can only see their own progress |
 | `privacy.html` | the privacy page: what is saved, why, and how to delete it |
 | `js/profile.js` | settings: units (kg/cm or lb/ft-in), age 13–100, weight, height, goal; first-time screen; goal suggestions |
+| `js/weight.js` | optional weight graph on Home (off until turned on in Settings); no goals, only you see it |
 | `js/streak.js` | streak calendar on Home: last 5 weeks, orange = trained, ✓ = no slips, days in a row |
 | `js/rest.js` | rest timer between sets (30/60/90 s, +15 s, Skip); vibrates and beeps when the time is up |
 | `js/camera.js` | counts reps with the camera (push-ups, squats, sit-ups, pull-ups, dips, jumping jacks); asks first; video stays on the phone |

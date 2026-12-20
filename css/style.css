@@ -303,6 +303,21 @@ body.cam-open { overflow: hidden; }
 }
 .cal-key.trained { background: var(--orange); }
 
+/* ---------- Weight graph ---------- */
+.wg-wrap { position: relative; }
+.row .unit-input { flex: 1; min-width: 0; }
+.wg-svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.wg-grid { stroke: var(--line); stroke-width: 1; }
+.wg-axis { fill: var(--muted); font-size: 11px; }
+.wg-last { fill: var(--text); font-size: 12px; font-weight: 700; }
+.wg-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.wg-dot { stroke: var(--card); stroke-width: 2; transition: r .12s; }
+.wg-tip {
+  position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  background: var(--card2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px;
+  font-size: .8rem; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+}
+
 /* ---------- Rest timer ---------- */
 .rest-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rest-bar {
