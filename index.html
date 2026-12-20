@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HoldOn</title>
+  <meta name="description" content="Quit a habit and get stronger. Free.">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Login / first start -->
+  <section id="login" class="login" hidden>
+    <div class="login-box">
+      <img src="icons/icon-192.png" alt="" class="login-logo" width="96" height="96">
+      <h1>HoldOn</h1>
+      <p class="tagline">Quit a habit. Get stronger.<br>Free, for everyone.</p>
+      <div id="login-actions"></div>
+      <p class="login-note">HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.<br>
+        Under 13? Ask a parent before you make an account. · <a href="privacy.html">Privacy</a></p>
+    </div>
+  </section>
+
+  <!-- The app -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <a href="#home" class="brand"><img src="icons/icon-192.png" alt="" width="28" height="28"> HoldOn</a>
+      <button id="menu-btn" class="avatar" aria-label="Menu"></button>
+    </header>
+    <main id="view" class="view"></main>
+    <nav class="tabbar" aria-label="Main">
+      <a href="#home" data-tab="home"><span class="ti">🏠</span>Home</a>
+      <a href="#quit" data-tab="quit"><span class="ti">⏳</span>Quit</a>
+      <a href="#train" data-tab="train"><span class="ti">💪</span>Train</a>
+      <a href="#wheel" data-tab="wheel"><span class="ti">🎡</span>Wheel</a>
+    </nav>
+  </div>
+
+  <dialog id="modal" class="modal"></dialog>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
