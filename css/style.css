@@ -330,6 +330,12 @@ body.cam-open { overflow: hidden; }
 .on-table summary { color: var(--muted); font-size: .85rem; cursor: pointer; }
 .on-table .log { margin-top: 8px; }
 
+/* ---------- Week summary ---------- */
+.week-card { box-shadow: inset 4px 0 0 var(--orange); }
+.week-card .section-head { align-items: center; }
+.week-card h3 .small-text { font-weight: 400; margin-left: 4px; }
+.week-lines { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+
 /* ---------- Rest timer ---------- */
 .rest-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rest-bar {

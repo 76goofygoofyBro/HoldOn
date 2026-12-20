@@ -1,10 +1,11 @@
 // Makes the app work offline. When online it always gets the newest files (so updates arrive by themselves);
 // when offline it uses the saved copies.
-const CACHE = 'holdon-v13';
+const CACHE = 'holdon-v14';
 const VENDOR_CACHE = 'holdon-vendor-1'; // Google's camera tool (big, never changes): kept between updates
 const REMINDER_CACHE = 'holdon-reminder'; // what the daily reminder needs (see js/reminder.js)
 const FILES = [
   './js/online.js',
+  './js/week.js',
   './js/i18n.js',
   './js/i18n-da.js',
   './js/reminder.js',

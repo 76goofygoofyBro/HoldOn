@@ -184,6 +184,10 @@ function bindResult(root, canvas) {
       st.stats.challengesDone += 1;
       if (wasUrge) st.stats.urgesBeaten += 1;
       markTrained(st);
+      // for the week summary: when, and whether it beat an urge
+      if (!Array.isArray(st.challengeLog)) st.challengeLog = [];
+      st.challengeLog.push({ at: Date.now(), urge: !!wasUrge });
+      if (st.challengeLog.length > 400) st.challengeLog = st.challengeLog.slice(-400);
     });
     toast(wasUrge ? t('Urge beaten! 🔥 That made you stronger.') : t('Challenge done! 🎉'));
   });

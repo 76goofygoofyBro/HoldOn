@@ -24,6 +24,8 @@ function fresh() {
     badges: {},            // badgeId -> time earned
     activeDays: [],        // 'YYYY-MM-DD' days with a wheel challenge done (for the calendar)
     weights: [],           // { id, at, kg } for the weight graph (only when turned on)
+    challengeLog: [],      // { at, urge } each wheel challenge done (for the week summary)
+    weekSeen: '',          // the Monday ('YYYY-MM-DD') of the week whose summary was closed
     profile: freshProfile(),
     updatedAt: 0,
   };
@@ -56,6 +58,8 @@ function normalize(s) {
     exercises: Array.isArray(s.exercises) ? s.exercises : [],
     activeDays: Array.isArray(s.activeDays) ? s.activeDays.filter((d) => typeof d === 'string') : [],
     weights: Array.isArray(s.weights) ? s.weights.filter((w) => w && Number.isFinite(w.kg) && Number.isFinite(w.at)) : [],
+    challengeLog: Array.isArray(s.challengeLog) ? s.challengeLog.filter((c) => c && Number.isFinite(c.at)) : [],
+    weekSeen: typeof s.weekSeen === 'string' ? s.weekSeen : '',
   };
 }
 

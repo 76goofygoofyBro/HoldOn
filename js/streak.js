@@ -15,12 +15,12 @@ export function dayKey(t) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function startOfDay(t) {
+export function startOfDay(t) {
   const d = new Date(t);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
-function addDays(t, n) {
+export function addDays(t, n) {
   const d = new Date(t);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n).getTime(); // safe with summer/winter time
 }

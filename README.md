@@ -36,6 +36,7 @@ Then open **http://localhost:8123** in Chrome or Edge. Stop it with Ctrl+C.
 | `firestore.rules` | online saving rule: each person can only see their own progress |
 | `privacy.html` | the privacy page: what is saved, why, and how to delete it |
 | `js/profile.js` | settings: units (kg/cm or lb/ft-in), age 13–100, weight, height, goal; first-time screen; goal suggestions |
+| `js/week.js` | week summary on Home: last week's training days, clean days, challenges, sets, best sets and urges; shown from Monday until closed with ✕ (not in your first week) |
 | `js/online.js` | who's online, for everyone who is logged in: online now, today, in total, and people per day (14 days). Notes with no name or email: `presence/{uid}` (last seen, every 5 min) and `visits/{day}_{uid}`; numbers kept 5 min on the device to save free reads |
 | `js/i18n.js` | languages: `t('English text')` gives the text in the chosen language (English or Danish, saved on the device); `tData()` shows the ready-made names in Danish |
 | `js/i18n-da.js` | the Danish texts (English text → Danish text) |

@@ -14,12 +14,13 @@ import { calendarCard } from './streak.js';
 import { weightCard, wireWeightCard } from './weight.js';
 import { startReminderInfo, turnOffReminder } from './reminder.js';
 import { onlineCard, wireOnlineCard, startOnline } from './online.js';
+import { weekCard, wireWeekCard } from './week.js';
 import { t, lang, setLang, LANGS, locale, translatePage } from './i18n.js';
 
 const APP_URL = 'https://76goofygoofybro.github.io/HoldOn/';
 
 // Raise this number with every update that goes online, so you can see on a phone which version it has.
-const APP_VERSION = '0.10.0 (free)';
+const APP_VERSION = '0.11.0 (free)';
 const HEALTH = 'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.';
 
 const $login = document.getElementById('login');
@@ -70,6 +71,7 @@ function renderHome(root) {
       <h2>${t('Hi, {name} 👋', { name: esc(firstName) })}</h2>
       <p>${t('Every minute you hold on makes you stronger.')}</p>
     </div>
+    ${weekCard(s, now)}
     <button class="urge" data-act="urge">
       <span class="big-emoji">🔥</span>
       <span><b>${t('I want it!')}</b><span>${t('Got the urge? Spin the wheel and do an exercise instead.')}</span></span>
@@ -102,6 +104,7 @@ function renderHome(root) {
   root.querySelector('[data-act="urge"]').addEventListener('click', () => { location.hash = '#wheel/urge'; });
   wireWeightCard(root, s);
   wireOnlineCard(root);
+  wireWeekCard(root, s, now);
   const inst = root.querySelector('[data-act="install"]');
   if (inst) inst.addEventListener('click', install);
 }
