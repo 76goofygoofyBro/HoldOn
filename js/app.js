@@ -12,7 +12,8 @@ import { qrSvg } from './qr.js';
 
 const APP_URL = 'https://76goofygoofybro.github.io/HoldOn/';
 
-const APP_VERSION = '0.1.0 (free)';
+// Raise this number with every update that goes online, so you can see on a phone which version it has.
+const APP_VERSION = '0.2.0 (free)';
 const HEALTH = 'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.';
 
 const $login = document.getElementById('login');
@@ -404,6 +405,7 @@ function showApp() {
 /* ---------------- Start ---------------- */
 
 function start() {
+  document.getElementById('app-version').textContent = `Version ${APP_VERSION.split(' ')[0]}`;
   subscribe(() => {
     if (!loggedIn) return;
     rerender();
@@ -437,9 +439,40 @@ function start() {
     }
   });
 
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Offline mode not available', e));
-  }
+  if ('serviceWorker' in navigator) startUpdates();
+}
+
+/**
+ * Offline helper + updates. When a new version is put online, the phone finds it when the app
+ * is opened or comes back to the front, and the app reloads itself once to use it.
+ */
+function startUpdates() {
+  const hadHelper = !!navigator.serviceWorker.controller; // false on the very first visit
+  let reloading = false;
+  let reloadWaiting = false;
+  const busy = () => {
+    const a = document.activeElement;
+    const typing = a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.value;
+    return typing || document.getElementById('modal').open || wheel.isSpinning();
+  };
+  const reloadNow = () => {
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadHelper) return; // first visit: nothing old to replace
+    if (busy()) reloadWaiting = true; // don't lose what the person is typing; reload when they leave
+    else reloadNow();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then((reg) => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        else if (reloadWaiting) reloadNow();
+      });
+    })
+    .catch((e) => console.warn('Offline mode not available', e));
 }
 
 start();

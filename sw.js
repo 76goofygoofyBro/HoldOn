@@ -1,6 +1,6 @@
 // Makes the app work offline. When online it always gets the newest files (so updates arrive by themselves);
 // when offline it uses the saved copies.
-const CACHE = 'holdon-v3';
+const CACHE = 'holdon-v4';
 const FILES = [
   './js/qr.js',
   './privacy.html',
@@ -50,7 +50,9 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       try {
-        const res = await withTimeout(fetch(req), 4000);
+        // 'no-cache' = always ask GitHub if there is a newer file (the phone's normal browser memory
+        // could otherwise hand back an old copy for up to 10 minutes)
+        const res = await withTimeout(fetch(req, { cache: 'no-cache' }), 8000);
         if (res.ok) cache.put(req, res.clone());
         return res;
       } catch {
