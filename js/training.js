@@ -4,7 +4,7 @@ import { esc, ring, toast, modal, confirmBox, formatDate, DAY } from './ui.js';
 import { counterFor, cameraSetting, startCamera } from './camera.js';
 import { GOALS, GOAL_EXERCISES } from './profile.js';
 import { restButtons, wireRestButtons } from './rest.js';
-import { t, tData, sameName } from './i18n.js';
+import { t, tData, sameName, inSentence } from './i18n.js';
 
 // The names are saved in English and shown in your language (see i18n.js)
 export const EXERCISE_PRESETS = [
@@ -215,7 +215,7 @@ function saveLog(id, reps) {
 async function celebrate(id, name, goal) {
   const r = await modal({
     title: t('🎉 You did it!'),
-    body: `<p>${esc(t("{goal} {name} in one set. That's your goal! Want a new, bigger goal?", { goal, name: tData(name).toLowerCase() }))}</p>`,
+    body: `<p>${esc(t("{goal} {name} in one set. That's your goal! Want a new, bigger goal?", { goal, name: inSentence(tData(name)) }))}</p>`,
     buttons: [{ label: t('Not now'), value: false }, { label: t('New goal'), value: true, cls: 'orange' }],
   });
   if (r && r.value) changeGoal(id, goal + Math.max(2, Math.round(goal * 0.25)));

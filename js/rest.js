@@ -2,7 +2,7 @@
 // It shows as a small bar above the bottom menu, so it keeps going when you change screens.
 // When the time is up, the phone vibrates and beeps.
 import { toast } from './ui.js';
-import { t } from './i18n.js';
+import { t, inSentence } from './i18n.js';
 
 export const REST_CHOICES = [30, 60, 90];
 const KEY = 'holdon.rest'; // { end, total, label } so a reload keeps the timer
@@ -101,7 +101,7 @@ function finish() {
   b.querySelector('.rest-label').textContent = t('✅ Rest is over');
   b.querySelector('.rest-time').textContent = t('Go! 💪');
   b.querySelector('.rest-fill').style.transform = 'scaleX(1)';
-  toast(label ? t('Rest is over! Time for the next set of {name}. 💪', { name: label.toLowerCase() }) : t('Rest is over! Time for the next set. 💪'));
+  toast(label ? t('Rest is over! Time for the next set of {name}. 💪', { name: inSentence(label) }) : t('Rest is over! Time for the next set. 💪'));
   setTimeout(() => { if (!state) hide(); }, 4000);
 }
 

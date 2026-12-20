@@ -1,7 +1,7 @@
 // Counts reps with the camera. Uses Google's MediaPipe Pose (in vendor/mediapipe, Apache 2.0 licence).
 // Everything runs on the phone: the video is never saved or sent anywhere.
 import { esc, modal, toast } from './ui.js';
-import { t, tData } from './i18n.js';
+import { t, tData, inSentence } from './i18n.js';
 
 const VENDOR = new URL('../vendor/mediapipe/', import.meta.url).href;
 const SETTING_KEY = 'holdon.camera';       // 'ask' | 'always' | 'never' (per device)
@@ -72,16 +72,17 @@ const COUNTERS = {
   },
 };
 
-// English and Danish names (armbøjninger = push-ups, knæbøjninger = squats, mavebøjninger = sit-ups,
+// English, Danish and German names (Liegestütze = push-ups, Kniebeugen = squats, Klimmzüge = pull-ups, Hampelmänner = jumping jacks;
+// armbøjninger = push-ups, knæbøjninger = squats, mavebøjninger = sit-ups,
 // armhævninger = pull-ups, sprællemænd = jumping jacks)
 export function counterFor(name) {
   const n = name.toLowerCase();
-  if (/push|armbøj/.test(n)) return 'pushups';
-  if (/squat|knæbøj/.test(n)) return 'squats';
+  if (/push|armbøj|liegestütz/.test(n)) return 'pushups';
+  if (/squat|knæbøj|kniebeug/.test(n)) return 'squats';
   if (/sit[\s-]?up|crunch|mavebøj/.test(n)) return 'situps';
-  if (/pull|chin|armhæv/.test(n)) return 'pullups';
+  if (/pull|chin|armhæv|klimmz/.test(n)) return 'pullups';
   if (/\bdips?\b/.test(n)) return 'dips';
-  if (/jack|sprællem/.test(n)) return 'jacks';
+  if (/jack|sprællem|hampelm/.test(n)) return 'jacks';
   return null;
 }
 
@@ -294,7 +295,7 @@ export async function startCamera(exercise, onSave) {
     <div class="cam-stage">
       <video playsinline muted></video>
       <canvas></canvas>
-      <div class="cam-count" aria-live="polite"><b>0</b><span>${esc(exName.toLowerCase())}</span></div>
+      <div class="cam-count" aria-live="polite"><b>0</b><span>${esc(inSentence(exName))}</span></div>
       <p class="cam-hint">${t('Loading the camera…')}</p>
     </div>
     <p class="cam-tip">${esc(t(def.tip))}</p>

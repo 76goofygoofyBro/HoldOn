@@ -1,6 +1,6 @@
 // Makes the app work offline. When online it always gets the newest files (so updates arrive by themselves);
 // when offline it uses the saved copies.
-const CACHE = 'holdon-v14';
+const CACHE = 'holdon-v15';
 const VENDOR_CACHE = 'holdon-vendor-1'; // Google's camera tool (big, never changes): kept between updates
 const REMINDER_CACHE = 'holdon-reminder'; // what the daily reminder needs (see js/reminder.js)
 const FILES = [
@@ -8,6 +8,7 @@ const FILES = [
   './js/week.js',
   './js/i18n.js',
   './js/i18n-da.js',
+  './js/i18n-de.js',
   './js/reminder.js',
   './js/weight.js',
   './js/streak.js',
@@ -72,6 +73,14 @@ const REMINDER_TEXTS = {
     ],
     held: (days, name) => `Du har holdt ud i ${days} ${days === 1 ? 'dag' : 'dage'} uden ${name}! Bliv ved. 🔥`,
   },
+  de: {
+    texts: [
+      'Zeit zum Trainieren! 💪 Schon 10 Liegestütze zählen.',
+      'Dreh das Rad für die Aufgabe des Tages. 🎡',
+      'Ein paar Minuten Training machen heute zu einem Sieg. 🔥',
+    ],
+    held: (days, name) => `Du hältst schon ${days} ${days === 1 ? 'Tag' : 'Tage'} ohne ${name} durch! Mach weiter. 🔥`,
+  },
 };
 
 function reminderText(info, now) {
@@ -79,7 +88,7 @@ function reminderText(info, now) {
   const habit = (info.habits || []).reduce((best, h) => (!best || h.startedAt < best.startedAt ? h : best), null);
   const days = habit ? Math.floor((now - habit.startedAt) / DAY_MS) : 0;
   const n = Math.floor(now / DAY_MS);
-  if (habit && days >= 1 && n % 2 === 0) return L.held(days, habit.name.toLowerCase());
+  if (habit && days >= 1 && n % 2 === 0) return L.held(days, info.lang === 'de' ? habit.name : habit.name.toLowerCase());
   return L.texts[n % L.texts.length];
 }
 self.__reminderText = reminderText;

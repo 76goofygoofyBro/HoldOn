@@ -1,7 +1,7 @@
 // "Quit a habit": a clock of how long you've held on, "I slipped", best record.
 import { getState, update, uid } from './store.js';
 import { esc, ring, formatDuration, toast, confirmBox, DAY } from './ui.js';
-import { t, tn, tData, sameName } from './i18n.js';
+import { t, tn, tData, sameName, inSentence } from './i18n.js';
 
 // The names are saved in English and shown in your language (see i18n.js)
 export const HABIT_PRESETS = [
@@ -58,7 +58,7 @@ function habitCard(h, now) {
         <div class="item-main">
           <div class="item-title">${esc(h.icon)} ${esc(name)}</div>
           <div class="clock green-text" data-since="${h.startedAt}">${formatDuration(now - h.startedAt)}</div>
-          <div class="muted small-text">${esc(t('without {name}', { name: name.toLowerCase() }))}</div>
+          <div class="muted small-text">${esc(t('without {name}', { name: inSentence(name) }))}</div>
           <div class="muted small-text">${t('🏆 Best: {best} · Slips: {slips}', { best: formatDuration(best), slips: h.slips.length })}</div>
         </div>
       </div>
@@ -126,7 +126,7 @@ function addHabit(name, icon) {
   update((s) => {
     s.habits.push({ id: uid(), name, icon, startedAt: now, best: 0, slips: [], createdAt: now });
   });
-  toast(t('Clock started: no more {name}. You can do it! 💪', { name: tData(name).toLowerCase() }));
+  toast(t('Clock started: no more {name}. You can do it! 💪', { name: inSentence(tData(name)) }));
 }
 
 async function slip(id) {
