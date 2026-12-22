@@ -5,8 +5,9 @@ It's a web app you can install (a "PWA"): it works on **Android phones** and **P
 and has no "unknown app" warnings.
 
 ## What's in it
-- **Login screen** the first time. For now: just a name. When Firebase is set up:
+- **Login screen** the first time: **Try it first** (no account, saved on this device only),
   **Continue with Google**, or **email + password** (make an account / log in / forgot password).
+  Progress made while trying it moves into the account when someone makes one or logs in.
 - **Quit a habit:** a clock of how long you've held on, "I slipped" button, best record.
 - **Training:** a goal (e.g. 12 pull-ups), save your best set, a plan for each week.
 - **The wheel:** spin for a random challenge, add or remove your own options.

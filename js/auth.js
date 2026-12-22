@@ -1,7 +1,7 @@
 // Login. With Firebase filled in: Google login or email + password, and progress is saved online
 // (same on phone and PC). Without it: just a name, saved on this device.
 import { firebaseConfig } from './firebase-config.js';
-import { getState, update, replaceState, resetAll, setCloudSaver } from './store.js';
+import { getState, update, replaceState, resetAll, setCloudSaver, hasProgress, mergeProgress } from './store.js';
 import { t } from './i18n.js';
 
 const FIREBASE_VERSION = '11.0.2';
@@ -61,7 +61,18 @@ async function deleteOnlineNotes(fsM, db, uid) {
   ]);
 }
 
-/** Calls onUser(user or null) now and every time the login changes. */
+/** Someone who uses the app without an account ("Try it first"), or null. */
+export function guest() {
+  const u = getState().user;
+  return u && u.mode === 'local' ? u : null;
+}
+
+let askKeepGuest = null; // asks: keep what you did before you logged in? (set by app.js)
+export function onGuestProgress(fn) { askKeepGuest = fn; }
+
+let loginProblem = null; // why a login was stopped (see connectCloud)
+
+/** Calls onUser(user, a guest, or null) now and every time the login changes. */
 export async function watchUser(onUser) {
   if (!cloudEnabled) {
     onUser(getState().user);
@@ -72,30 +83,44 @@ export async function watchUser(onUser) {
     authM.onAuthStateChanged(auth, async (u) => {
       if (!u) {
         setCloudSaver(null);
-        onUser(null);
+        const problem = loginProblem;
+        loginProblem = null;
+        onUser(guest(), problem);
         return;
       }
-      await connectCloud(u);
-      onUser(getState().user);
+      if (await connectCloud(u)) onUser(getState().user);
     });
   } catch (e) {
     // No internet on the very first start, or Firebase could not load
     console.warn('Login service could not load', e);
-    onUser(getState().user && getState().user.mode === 'cloud' ? getState().user : null, e);
+    onUser(getState().user, e);
   }
 }
 
 let saveTimer = null; // the next online save (waits 1.2 s so many small changes become one save)
 
+/** Gets the account's progress and starts saving online. Returns false when the login had to be stopped. */
 async function connectCloud(u) {
-  const { fsM, db } = fb;
+  const { authM, fsM, auth, db } = fb;
   const ref = fsM.doc(db, 'users', u.uid);
+  const read = async () => {
+    const snap = await fsM.getDoc(ref);
+    return snap.exists() ? JSON.parse(snap.data().data) : null;
+  };
   let cloud = null;
   try {
-    const snap = await fsM.getDoc(ref);
-    if (snap.exists()) cloud = JSON.parse(snap.data().data);
+    cloud = await read().catch(() => new Promise((r) => setTimeout(r, 1000)).then(read)); // try twice
     cloudWorked();
   } catch (e) {
+    const mine = getState().user && getState().user.uid === u.uid;
+    if (!mine) {
+      // We can't see what the account already has. Saving now could write over it, so stop the login.
+      console.warn('Could not read the account', e);
+      loginProblem = e;
+      pendingName = null;
+      await authM.signOut(auth);
+      return false;
+    }
     cloudFailed(e);
   }
   const local = getState();
@@ -103,7 +128,13 @@ async function connectCloud(u) {
   if (localIsOtherUser) resetAll();
   const localNow = getState();
   const localIsMine = localNow.user && localNow.user.uid === u.uid;
-  if (cloud && (!localIsMine || (cloud.updatedAt || 0) >= (localNow.updatedAt || 0))) replaceState(cloud);
+  if (cloud && (!localIsMine || (cloud.updatedAt || 0) >= (localNow.updatedAt || 0))) {
+    // progress from "Try it first": add it to the account (ask first when the account has progress too)
+    const tried = guest() && hasProgress(localNow);
+    const keep = tried && (!hasProgress(cloud) || !askKeepGuest || await askKeepGuest());
+    replaceState(cloud);
+    if (keep) update((s) => mergeProgress(s, localNow));
+  }
 
   const save = (st) => {
     clearTimeout(saveTimer);
@@ -121,6 +152,7 @@ async function connectCloud(u) {
   update((s) => {
     s.user = { name, mode: 'cloud', provider, uid: u.uid, email: u.email || '', photo: u.photoURL || '' };
   });
+  return true;
 }
 
 export async function signInWithGoogle() {
@@ -203,7 +235,8 @@ export async function deleteAccount() {
   resetAll();
 }
 
-export function startLocal(name) {
+/** Start without an account: progress is only saved on this device. */
+export function startLocal(name = '') {
   update((s) => { s.user = { name, mode: 'local' }; });
 }
 

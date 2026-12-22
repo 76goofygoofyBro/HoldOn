@@ -3,7 +3,7 @@ import { getState, subscribe, update, clearProgress } from './store.js';
 import { esc, toast, modal, confirmBox, formatDuration, DAY } from './ui.js';
 import {
   cloudEnabled, watchUser, signInWithGoogle, signUpWithEmail, signInWithEmail, resetPassword,
-  friendlyError, startLocal, signOut, cloudStatus, onCloudProblem, deleteAccount,
+  friendlyError, startLocal, signOut, cloudStatus, onCloudProblem, deleteAccount, guest, onGuestProgress,
 } from './auth.js';
 import * as habits from './habits.js';
 import * as training from './training.js';
@@ -20,7 +20,7 @@ import { t, lang, setLang, LANGS, locale, translatePage } from './i18n.js';
 const APP_URL = 'https://76goofygoofybro.github.io/HoldOn/';
 
 // Raise this number with every update that goes online, so you can see on a phone which version it has.
-const APP_VERSION = '0.12.1 (free)';
+const APP_VERSION = '0.13.0 (free)';
 const HEALTH = 'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.';
 
 const $login = document.getElementById('login');
@@ -28,7 +28,9 @@ const $app = document.getElementById('app');
 const $view = document.getElementById('view');
 const $menuBtn = document.getElementById('menu-btn');
 
-let loggedIn = false;
+let loggedIn = false;     // the app is open (with an account, or trying it without one)
+let shownFor = null;      // who the app is open for: 'cloud' (account) or 'local' (trying it)
+let wantsLogin = false;   // someone trying the app opened the login screen
 let currentView = null;
 let installPrompt = null;
 
@@ -86,6 +88,12 @@ function renderHome(root) {
       ${s.exercises.map((x) => training.exerciseMini(x)).join('')
         || `<div class="empty">${t('Pick a goal, like 12 pull-ups.')}<br><a class="btn small orange" href="#train" style="margin-top:10px">${t('Add an exercise')}</a></div>`}
     </div>
+    ${tryingIt() ? `
+      <div class="card">
+        <h3>${t('💾 Keep your progress')}</h3>
+        <p class="muted">${t('You are trying HoldOn without an account, so your progress is only on this device. With a free account you keep it, and it is the same on your phone and your PC.')}</p>
+        <button class="btn green" data-act="account">${t('Make an account or log in')}</button>
+      </div>` : ''}
     ${calendarCard(s, now)}
     ${s.profile.weightGraph ? weightCard(s) : ''}
     ${onlineCard()}
@@ -102,6 +110,8 @@ function renderHome(root) {
         <button class="btn purple" data-act="install">${t('Install app')}</button>
       </div>` : ''}`;
   root.querySelector('[data-act="urge"]').addEventListener('click', () => { location.hash = '#wheel/urge'; });
+  const acc = root.querySelector('[data-act="account"]');
+  if (acc) acc.addEventListener('click', openLogin);
   wireWeightCard(root, s);
   wireOnlineCard(root);
   wireWeekCard(root, s, now);
@@ -160,7 +170,7 @@ function updateAvatar() {
     $menuBtn.textContent = '';
   } else {
     $menuBtn.style.backgroundImage = '';
-    $menuBtn.textContent = (u.name || '?').trim().charAt(0).toUpperCase();
+    $menuBtn.textContent = (u.name || '').trim().charAt(0).toUpperCase() || '👤';
   }
 }
 
@@ -184,6 +194,7 @@ async function openMenu() {
       ${cloud ? saved : ''}
       ${goal ? `<p class="small-text">${t('Your goal: {goal}', { goal: `${goal.icon} ${esc(t(goal.label))}` })}</p>` : ''}
       <div class="menu-list">
+        ${tryingIt() ? `<button class="btn green" data-pick="account">${t('Make an account or log in')}</button>` : ''}
         ${installPrompt ? `<button class="btn" data-pick="install">${t('📲 Install app')}</button>` : ''}
         <button class="btn" data-pick="share">${t('🔗 Share HoldOn (QR code)')}</button>
         <button class="btn" data-pick="settings">${t('⚙️ Settings')}</button>
@@ -197,6 +208,7 @@ async function openMenu() {
     buttons: [{ label: t('Close'), value: null }],
   });
   if (!r || !r.value) return;
+  if (r.value === 'account') openLogin();
   if (r.value === 'install') install();
   if (r.value === 'share') showShare();
   if (r.value === 'settings') openSettings();
@@ -307,7 +319,20 @@ function renderLangPick() {
   }));
 }
 
+/** Is someone using the app without an account, while accounts are possible? */
+function tryingIt() { return cloudEnabled && !!guest(); }
+
+/** From the app to the login screen, for someone who tried it first. */
+function openLogin() {
+  wantsLogin = true;
+  loginMode = 'signup';
+  showLogin();
+  window.scrollTo(0, 0);
+}
+
 function showLogin(error) {
+  loggedIn = false;
+  shownFor = null;
   $app.hidden = true;
   $login.hidden = false;
   renderLangPick();
@@ -339,7 +364,12 @@ const EYE_CLOSED = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" 
 /** Login screen with Google, or email + password. */
 function renderCloudLogin(box, error) {
   const signup = loginMode === 'signup';
+  const trying = tryingIt();
   box.innerHTML = `
+    ${trying ? `<button class="btn ghost wide" data-act="try">${t('← Back to the app')}</button>`
+      : `<button class="btn green wide" data-act="try">${t('▶ Try it first')}</button>
+         <p class="login-note">${t('No account needed.')}</p>`}
+    <div class="or"><span>${trying ? t('keep your progress with an account') : t('or use an account')}</span></div>
     <button class="btn white wide" data-act="google">${GOOGLE_G} ${t('Continue with Google')}</button>
     <div class="or"><span>${t('or with email')}</span></div>
     <div class="switch" role="tablist">
@@ -364,6 +394,12 @@ function renderCloudLogin(box, error) {
   const $err = box.querySelector('[data-error]');
   const showError = (text) => { $err.textContent = text; $err.hidden = !text; };
   const field = (n) => box.querySelector(`[data-field="${n}"]`);
+
+  box.querySelector('[data-act="try"]').addEventListener('click', () => {
+    wantsLogin = false;
+    if (!guest()) { startLocal(); location.hash = '#home'; }
+    showApp();
+  });
 
   box.querySelector('[data-act="google"]').addEventListener('click', async () => {
     try {
@@ -433,13 +469,15 @@ function renderCloudLogin(box, error) {
 
 function showApp() {
   loggedIn = true;
+  shownFor = getState().user ? getState().user.mode : null;
   $login.hidden = true;
   $app.hidden = false;
   renderView(true);
   checkBadges();
   if (getState().user && getState().user.mode === 'cloud') startOnline(); // who's online (only when logged in)
-  // the first time: ask about you (age, weight, height, goal), with Save or Skip
-  if (!getState().profile.asked) setTimeout(() => openSettings({ first: true }), 400);
+  // the first time: ask about you (age, weight, height, goal), with Save or Skip.
+  // Not while trying the app: then it is asked after making an account.
+  if (!getState().profile.asked && !tryingIt())setTimeout(() => openSettings({ first: true }), 400);
 }
 
 /* ---------------- Start ---------------- */
@@ -472,11 +510,25 @@ function start() {
     if (currentView === 'home' || currentView === 'quit') rerender(); // rings move on
   }, 60 * 1000);
 
+  // logging in to an account that already has progress, after trying the app without one
+  onGuestProgress(async () => {
+    const r = await modal({
+      title: t('Keep what you just did?'),
+      body: `<p>${t('This account already has progress. Do you want to add what you did on this device before you logged in?')}</p>
+        <p class="small-text">${t('Nothing in your account is deleted.')}</p>`,
+      buttons: [{ label: t("No, don't add it"), value: 'no' }, { label: t('Yes, add it'), value: 'yes', cls: 'green' }],
+    });
+    return !(r && r.value === 'no'); // closing the box keeps everything
+  });
+
+  if (tryingIt()) showApp(); // no account: no need to wait for the login service
   watchUser((user, error) => {
-    if (user) {
-      if (!loggedIn) showApp();
+    if (user && user.mode === 'cloud') {
+      wantsLogin = false;
+      if (shownFor !== 'cloud') showApp();
+    } else if (user) { // trying it, or a version without online accounts
+      if (wantsLogin) { if (error) showLogin(error); } else if (!loggedIn) showApp();
     } else {
-      loggedIn = false;
       showLogin(error);
     }
   });
