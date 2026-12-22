@@ -6,7 +6,7 @@ export const DA = {
   // ---- page, tabs, login ----
   'Quit a habit. Get stronger.<br>Free, for everyone.': 'Stop en vane. Bliv stærkere.<br>Gratis, for alle.',
   'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.': 'HoldOn er ikke en læge. Ved alvorlig afhængighed: tal med en læge eller en voksen, du stoler på.',
-  'Under 13? Ask a parent before you make an account.': 'Under 13? Spørg en forælder, før du laver en konto.',
+  'Under 15? Ask a parent before you make an account.': 'Under 15? Spørg en forælder, før du laver en konto.',
   'Privacy': 'Privatliv',
   'Menu': 'Menu',
   'Main': 'Hovedmenu',

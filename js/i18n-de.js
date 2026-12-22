@@ -6,7 +6,7 @@ export const DE = {
   // ---- page, tabs, login ----
   'Quit a habit. Get stronger.<br>Free, for everyone.': 'Hör mit einer Gewohnheit auf. Werde stärker.<br>Kostenlos, für alle.',
   'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.': 'HoldOn ist kein Arzt. Bei einer ernsten Sucht sprich mit einem Arzt oder einem Erwachsenen, dem du vertraust.',
-  'Under 13? Ask a parent before you make an account.': 'Unter 13? Frag deine Eltern, bevor du ein Konto erstellst.',
+  'Under 15? Ask a parent before you make an account.': 'Unter 16? Frag deine Eltern, bevor du ein Konto erstellst.',
   'Privacy': 'Datenschutz',
   'Menu': 'Menü',
   'Main': 'Hauptmenü',

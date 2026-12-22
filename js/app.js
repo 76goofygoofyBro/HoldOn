@@ -20,7 +20,7 @@ import { t, lang, setLang, LANGS, locale, translatePage } from './i18n.js';
 const APP_URL = 'https://76goofygoofybro.github.io/HoldOn/';
 
 // Raise this number with every update that goes online, so you can see on a phone which version it has.
-const APP_VERSION = '0.12.0 (free)';
+const APP_VERSION = '0.12.1 (free)';
 const HEALTH = 'HoldOn is not a doctor. For serious addiction, talk to a doctor or an adult you trust.';
 
 const $login = document.getElementById('login');
